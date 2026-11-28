@@ -6,7 +6,7 @@
 -- (SECURITY DEFINER). Test case ids: docs/test-cases.md
 BEGIN;
 
-SELECT plan(5);
+SELECT plan(7);
 
 -- TC-SCH-009: anon holds no privilege of any kind on api or pre relations
 -- (tables, views, materialized views), down to single columns.
@@ -62,6 +62,25 @@ SELECT is_empty($$
     JOIN pg_roles r ON r.oid = m.roleid
     WHERE m.member = 'anon'::regrole
 $$, 'TC-SCH-009: anon is a member of no other role');
+
+-- TC-SCH-010: pre.request() skips the user lookup for anon (it can't use
+-- schema auth, which used to log a permission WARNING on every anonymous
+-- request, e.g. each /favicon.png fetch), and still sets cyanaudit.uid for
+-- a signed-in user. The no-WARNING half is checked end to end by TC-E2E-061.
+SELECT set_config('cyanaudit.uid', '', true);
+SET ROLE anon;
+SELECT pre.request();
+RESET ROLE;
+SELECT is(current_setting('cyanaudit.uid', true), '',
+    'TC-SCH-010: pre.request as anon leaves cyanaudit.uid unset');
+
+SELECT auth.create_user('pre.request@example.com');
+SET ROLE "pre.request@example.com";
+SELECT pre.request();
+RESET ROLE;
+SELECT is(current_setting('cyanaudit.uid', true),
+    (SELECT user_id::text FROM auth.users WHERE email = 'pre.request@example.com'),
+    'TC-SCH-010: pre.request as a user sets cyanaudit.uid to their user id');
 
 SELECT * FROM finish();
 ROLLBACK;

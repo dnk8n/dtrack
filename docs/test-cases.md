@@ -33,6 +33,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-SCH-007 | `power` bypasses row-level security | automated |
 | TC-SCH-008 | `anon` has no SELECT on data views — API access is opt-in per role | automated |
 | TC-SCH-009 | `anon`'s whole surface: no privilege on any `api`/`pre` table, view, column or sequence; EXECUTE only on `api.favicon`, `api.onboard` and `pre.request`; no usage on `internal`/`auth`; member of no role | automated |
+| TC-SCH-010 | `pre.request()` skips the user lookup for `anon` (no permission WARNING on anonymous requests) and still sets `cyanaudit.uid` for a signed-in user | automated |
 
 ## Authentication & onboarding
 
@@ -206,6 +207,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
 | TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
 | TC-E2E-060 | A power user uploads a favicon on the Settings page, the UI serves it at `/favicon.png`, and Restore default brings back the built-in one | automated |
+| TC-E2E-061 | Fetching `/favicon.png` anonymously, opening Settings and uploading a favicon as the power user log no `WARNING` or `permission denied` lines in the postgres log (anonymous requests run `pre.request()` as `anon`) | automated |
 
 ## UI unit level
 
