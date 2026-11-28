@@ -139,8 +139,14 @@ fi
 install -m 644 "$here/compose.yaml" "$dir/compose.yaml"
 install -m 644 "$here/VERSION" "$dir/VERSION"
 
+# Written to a temporary file and renamed over any existing one, so a re-run
+# replaces the entry. `install /dev/stdin` failed once the file existed with
+# the Rust coreutils Ubuntu 26.04 ships. cron ignores names containing a dot.
 echo "--> Installing /etc/cron.d/dtrack"
-sed "s|@DIR@|$dir|g" "$here/cron" | install -m 644 /dev/stdin /etc/cron.d/dtrack
+tmp="$(mktemp /etc/cron.d/.dtrack.XXXXXX)"
+sed "s|@DIR@|$dir|g" "$here/cron" >"$tmp"
+chmod 644 "$tmp"
+mv -f "$tmp" /etc/cron.d/dtrack
 
 (cd "$dir" && docker compose config --quiet) || die "docker compose rejected $dir/compose.yaml with this .env"
 

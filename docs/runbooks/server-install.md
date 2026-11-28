@@ -256,7 +256,7 @@ public resolvers):
 ip route get 1.1.1.1 | grep -o 'dev [^ ]*'
 cat /run/systemd/resolve/resolv.conf 2>/dev/null | grep ^nameserver || grep ^nameserver /etc/resolv.conf
 
-install -m 755 /dev/stdin /usr/local/sbin/docker-egress-block <<'SH'
+cat >/usr/local/sbin/docker-egress-block <<'SH'
 #!/bin/sh
 # Stop containers opening connections to internal networks (DNS excepted).
 # Applied by docker-egress-block.service whenever Docker starts.
@@ -275,6 +275,7 @@ for net in $BLOCK; do
     iptables -A DOCKER-USER -o "$UPLINK" -d "$net" -j DROP
 done
 SH
+chmod 755 /usr/local/sbin/docker-egress-block
 editor /usr/local/sbin/docker-egress-block      # set UPLINK, BLOCK, ALLOW_DNS
 
 cat >/etc/systemd/system/docker-egress-block.service <<'UNIT'
@@ -701,7 +702,8 @@ docker image prune -f                            # remove the previous images
 ```
 
 `install.sh` replaces `compose.yaml` (keeping the old one as
-`compose.yaml.previous`), `VERSION` and the cron file, and never changes
+`compose.yaml.previous`), `VERSION` and `/etc/cron.d/dtrack` (replaced on every
+run, so there is no need to delete it first; hand edits to it are lost), and never changes
 existing `.env` values. If the release adds settings, it appends them with
 their defaults and lists them: review those before continuing.
 
