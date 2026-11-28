@@ -14,13 +14,14 @@ const FORMAT_WARNING = /does not follow the usual "FirstName\.LastName" format/;
 
 test.describe.configure({ mode: 'serial' });
 
+/** Our account's row in the list (first_name also defaults to the username). */
+const accountRow = (page: Page) => page.getByRole('row').filter({ hasText: username });
+
 /** Open the employee list filtered to just our account (no pagination guesswork). */
 async function openFilteredList(page: Page): Promise<void> {
   const filter = encodeURIComponent(JSON.stringify({ username }));
   await page.goto(`/employees?filter=${filter}`);
-  await expect(page.getByRole('cell', { name: username, exact: true })).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(accountRow(page)).toBeVisible({ timeout: 15_000 });
 }
 
 test('TC-E2E-050a: create an account with a non-standard username', async ({ page }) => {
@@ -43,7 +44,7 @@ test('TC-E2E-050b: promote that account to power despite the warning', async ({
 }) => {
   await login(page, POWER_EMAIL);
   await openFilteredList(page);
-  await page.getByRole('cell', { name: username, exact: true }).click();
+  await accountRow(page).getByRole('cell').first().click();
   await page.getByRole('link', { name: 'Edit' }).click();
 
   await expect(page.getByText(FORMAT_WARNING)).toBeVisible({ timeout: 15_000 });
@@ -56,6 +57,7 @@ test('TC-E2E-050b: promote that account to power despite the warning', async ({
   // Reload so the roles come from the server, not react-admin's cache.
   await openFilteredList(page);
   await page.reload();
-  const row = page.getByRole('row').filter({ hasText: username });
-  await expect(row.getByText('power', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(accountRow(page).getByText('power', { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
 });
