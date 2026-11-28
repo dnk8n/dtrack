@@ -82,12 +82,35 @@ jobs:
           test "$(grep -c "cd $DIR && docker compose" /etc/cron.d/dtrack)" = 2
           test -z "$(sudo find /etc/cron.d -name '.dtrack.*')"
 
+      - name: Install refuses a .env that would render a broken stack
+        run: |
+          cd "dist/dtrack-server-$TAG"
+          env_before="$(sudo sha256sum "$DIR/.env")"
+          sudo cp -p "$DIR/.env" "$RUNNER_TEMP/env.good"
+          expect_refusal() { # expect_refusal <sed expression> <expected message>
+            sudo cp -p "$RUNNER_TEMP/env.good" "$DIR/.env"
+            sudo sed -i "$1" "$DIR/.env"
+            if sudo ./install.sh --dir "$DIR" </dev/null 2>"$RUNNER_TEMP/err"; then
+              echo "install.sh accepted a .env edited with: $1" >&2; exit 1
+            fi
+            cat "$RUNNER_TEMP/err"
+            grep -q "$2" "$RUNNER_TEMP/err"
+          }
+          expect_refusal 's/^AZURE_CLIENT_ID=.*/AZURE_CLIENT_ID=/' 'required variable AZURE_CLIENT_ID is missing a value'
+          expect_refusal '/^POSTGRES_PASSWORD_APP=/d' 'required variable POSTGRES_PASSWORD_APP is missing a value'
+          expect_refusal 's/^HOST=.*/HOST=dtrack.example.com/' "HOST in $DIR/.env is still the template's example value"
+          expect_refusal 's/^AZURE_TENANT_ID=.*/AZURE_TENANT_ID=contoso.onmicrosoft.com/' 'must be the tenant GUID'
+          sudo cp -p "$RUNNER_TEMP/env.good" "$DIR/.env"
+          test "$(sudo sha256sum "$DIR/.env")" = "$env_before"
+
       - name: ops init, power-user, backup
         working-directory: ${{ env.DIR }}
         run: |
           sudo docker compose up -d postgres
           sudo docker compose run --rm -T ops init
           sudo docker compose run --rm -T ops status
+          # init fetched the signing keys PostgREST reads via "@/keys/jwt-secret".
+          sudo docker compose run --rm -T --entrypoint sh ops -c 'test -s /keys/jwt-secret && grep -q "\"keys\"" /keys/jwt-secret'
           sudo docker compose run --rm -T ops power-user app.admin@example.org
           sudo docker compose run --rm -T ops backup
           sudo ls -l "$BACKUP_DIR"

@@ -128,6 +128,18 @@ else
     install -d -m 750 -o root -g "$backup_gid" "$BACKUP_DIR"
 fi
 
+# Catch a .env that would render a broken stack, on install and on every
+# upgrade (settings appended above carry template values). Empty required
+# values are caught by `docker compose config` below: compose.yaml marks them
+# ${VAR:?}.
+env_value() { grep -m1 "^$1=" "$dir/.env" | cut -d= -f2- || true; }
+for key in HOST ACME_EMAIL; do
+    [[ "$(env_value "$key")" != "$(grep -m1 "^$key=" "$here/env.tpl" | cut -d= -f2-)" ]] ||
+        die "$key in $dir/.env is still the template's example value"
+done
+[[ "$(env_value AZURE_TENANT_ID)" =~ ^[0-9a-fA-F-]{36}$ ]] ||
+    die "AZURE_TENANT_ID in $dir/.env must be the tenant GUID"
+
 # Let's Encrypt account and certificate store (Traefik requires mode 600).
 install -d -m 700 "$dir/acme"
 [[ -f "$dir/acme/acme.json" ]] || install -m 600 /dev/null "$dir/acme/acme.json"
@@ -145,10 +157,16 @@ install -m 644 "$here/VERSION" "$dir/VERSION"
 echo "--> Installing /etc/cron.d/dtrack"
 tmp="$(mktemp /etc/cron.d/.dtrack.XXXXXX)"
 sed "s|@DIR@|$dir|g" "$here/cron" >"$tmp"
+if grep -q '@[A-Z_]*@' "$tmp"; then
+    rm -f "$tmp"
+    die "the cron file still has an unfilled @PLACEHOLDER@"
+fi
 chmod 644 "$tmp"
 mv -f "$tmp" /etc/cron.d/dtrack
 
-(cd "$dir" && docker compose config --quiet) || die "docker compose rejected $dir/compose.yaml with this .env"
+# Fails on a syntax error or on an empty or missing required setting.
+(cd "$dir" && docker compose --profile tools config --quiet) ||
+    die "docker compose rejected $dir/compose.yaml with this .env (see the message above)"
 
 cat <<EOF
 

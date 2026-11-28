@@ -774,6 +774,7 @@ a read-only token.
 | Browser shows `TRAEFIK DEFAULT CERT` / certificate warning | Let's Encrypt couldn't validate. `docker compose logs traefik \| grep -i acme`. Usually `HOST` doesn't resolve to this server yet, port 80 isn't reachable from the internet, or `acme/acme.json` isn't mode 600. Fix it, then `docker compose restart traefik`. After 5 failures in an hour Let's Encrypt pauses that hostname for an hour. |
 | `404 page not found` (plain text) | Traefik has no route for the name you used: you browsed to an IP or another name, or `HOST` in `.env` is wrong. |
 | `502 Bad Gateway` on `/api` | PostgREST is down or can't reach Postgres: `docker compose logs postgrest`. A wrong `POSTGRES_PASSWORD_APP` is fixed by re-running `ops init`, which resets it from `.env`. |
+| `install.sh` or `docker compose` says `required variable X is missing a value` | `X` is empty or missing in `.env`: fill it in (compare with `env.tpl` in the release bundle) and re-run. |
 | PostgREST restarting, log mentions the JWT secret or `/keys/jwt-secret` | The keys volume is empty: `docker compose run --rm ops rotate-keys`. |
 | UI container restarting, log says `missing required environment` | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` or `HOST` is empty in `.env`. |
 | `manifest unknown` or `denied` on pull | That release's images aren't published yet, or a package is still private (see [Publishing images](#publishing-images)). |
