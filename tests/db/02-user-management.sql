@@ -2,7 +2,7 @@
 -- Test case ids: docs/test-cases.md
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(21);
 
 -- TC-EMP-001: create_user creates a NOLOGIN role, grants basic, inserts auth.users
 SELECT auth.create_user('test.person@example.com', 'Test', 'Person', 'Engineer');
@@ -70,6 +70,20 @@ SELECT throws_like(
       VALUES ('no.domain', 'No', 'Domain')$$,
     '%email is required%',
     'TC-EMP-007: no email and no caller domain raises');
+
+-- TC-EMP-008: a username that is not FirstName.LastName (special accounts)
+-- is accepted, gets sensible name defaults and can be granted power
+SELECT lives_ok(
+    $$SELECT auth.create_user('svcdesk@example.com')$$,
+    'TC-EMP-008: create_user accepts a username without a dot');
+SELECT results_eq(
+    $$SELECT username, first_name, last_name FROM auth.users
+      WHERE email = 'svcdesk@example.com'$$,
+    $$VALUES ('svcdesk'::text, 'svcdesk'::text, ''::text)$$,
+    'TC-EMP-008: names default from the whole local part');
+SELECT auth.grant_power('svcdesk@example.com');
+SELECT is_member_of('power', 'svcdesk@example.com',
+    'TC-EMP-008: a non-standard account can be granted power');
 
 -- TC-AUTH-001: membership predicates
 SELECT auth.create_user('pred.lead@example.com');

@@ -62,11 +62,13 @@ journeys. A journey may be implemented as several serial specs
 | TC-EMP-005 | `auth.del_user` drops the role and deletes the users row of an application user | automated |
 | TC-EMP-006 | An employee created without an email gets the creating user's email domain | automated |
 | TC-EMP-007 | Creating an employee with no email and no caller domain to derive raises an error | automated |
+| TC-EMP-008 | A username that is not `FirstName.LastName` (special accounts) is accepted by `auth.create_user`, names default from the local part, and the account can be granted power | automated |
 | TC-EMP-101 | A power user can create an employee through `POST /employees` | automated |
 | TC-EMP-102 | A newly created employee can authenticate and see themself | automated |
 | TC-EMP-103 | A basic user cannot create employees | automated |
 | TC-EMP-104 | An unrelated user sees only themself in the employees list | automated |
 | TC-EMP-105 | A power user can update another employee's profile | automated |
+| TC-EMP-107 | A power user can create an account with a non-standard username through the API and promote/demote it to power | automated |
 | TC-EMP-106 | An employee can update their own profile fields | **xfail** — `internal.employees_upsert` writes via `INSERT … ON CONFLICT`, and only `power` has INSERT on `auth.users`, so self-updates 403 despite `update_users_policy` intending them |
 
 ## Projects
@@ -181,6 +183,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-002 | An unknown user cannot reach the workspace | automated |
 | TC-E2E-010 | Core journey (serial specs a–e): create AoW → activity → project (linked, with manager) → log time through the cascading selects → entry appears in the list | automated |
 | TC-E2E-020 | The dashboard renders for a user with data | automated |
+| TC-E2E-050 | Non-standard usernames (serial specs a–b): the employee form warns that the username is not `FirstName.LastName` but still saves; such an account can be created and promoted to power | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
 | TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
