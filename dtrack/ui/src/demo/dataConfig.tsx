@@ -1,4 +1,7 @@
-import postgrestRestProvider from '@raphiniert/ra-data-postgrest';
+import postgrestRestProvider, {
+  defaultPrimaryKeys,
+  defaultSchema,
+} from '@raphiniert/ra-data-postgrest';
 import { fetchUtils, Options } from 'react-admin';
 
 import { config } from '../config';
@@ -13,7 +16,13 @@ const postgrestHttpClient =
   };
 const httpClient = postgrestHttpClient();
 export const demoDataProvider = withFaviconMethods(
-  postgrestRestProvider(config.apiBaseUri, httpClient),
+  postgrestRestProvider({
+    apiUrl: config.apiBaseUri,
+    httpClient,
+    defaultListOp: 'eq',
+    primaryKeys: defaultPrimaryKeys,
+    schema: defaultSchema,
+  }),
   httpClient,
   config.apiBaseUri,
 );

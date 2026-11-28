@@ -18,12 +18,12 @@ application server.
 
 ## Components
 
-| Service | Image | Pinned | Latest (July 2026) | Notes |
+| Service | Image | Pinned | Latest (Nov 2026) | Notes |
 | --- | --- | --- | --- | --- |
 | `postgres` | custom, from `postgres:15` | PG 15 | PG 18 (15 supported until Nov 2027) | Adds cyanaudit 2.2.3 (compiled from a vendored, checksum-verified copy of upstream commit 806f6c5, see [vendor/README.md](../config/dockerfiles/postgres/vendor/README.md)), plpython3u + `guardpost` (JWT validation), perl deps for cyanaudit tools. [Dockerfile](../config/dockerfiles/postgres/Dockerfile) |
-| `postgrest` | `postgrest/postgrest` | v14.15 | current (July 2026) | Serves schema `api`, anon role `anon`, pre-request `pre.request` |
-| `react-admin` | custom, node 24 (LTS) build → nginx | react-admin 4.9, Vite 4, TS 4.6 | react-admin 5.15, Vite 7, TS 5.x (majors need source migration — frozen) | Built with `VITE_*` build args; served as static SPA. [Dockerfile](../config/dockerfiles/react-admin/Dockerfile) |
-| `swagger` | `swaggerapi/swagger-ui` | v5.32.8 | current (July 2026) | Reads PostgREST's OpenAPI output |
+| `postgrest` | `postgrest/postgrest` | v16.6 | current (Nov 2026) | Serves schema `api`, anon role `anon`, pre-request `pre.request` |
+| `react-admin` | custom, node 26 (LTS) build → nginx | react-admin 5.15, React 19, MUI 9, Vite 8, TS 6.0 | current (Nov 2026); TS 7 waits on typescript-eslint support | Built with `VITE_*` build args; served as static SPA. [Dockerfile](../config/dockerfiles/react-admin/Dockerfile) |
+| `swagger` | `swaggerapi/swagger-ui` | v5.36.0 | current (Nov 2026) | Reads PostgREST's OpenAPI output |
 
 Version pins are part of the `mvp-baseline` line in the sand; upgrades are
 deliberate future work, not drive-by changes.
@@ -100,7 +100,7 @@ anon < basic < pm ─┐
 - `authenticator` is the only login role PostgREST
   uses; it can `SET ROLE` to any user role.
 - PostgREST maps JWT claim `preferred_username` (an email) to the role —
-  `PGRST_JWT_ROLE_CLAIM_KEY=.preferred_username`.
+  `PGRST_JWT_ROLE_CLAIM_KEY=$.preferred_username` (RFC 9535 JSON Path, PostgREST 16+).
 - `basic` is every user's default. `pm` and `lead` are granted/revoked
   *automatically* by triggers: becoming a project lead grants `pm`; becoming
   an AoE team supervisor grants `lead`. `power` is granted manually via

@@ -27,7 +27,7 @@ export const FaqList = () => {
   if (permissionsLoading) return null;
   return (
     <List
-      sort={{ field: 'priority', order: 'asc' }}
+      sort={{ field: 'priority', order: 'ASC' }}
       actions={
         <TopToolbar>{permissions.roles.includes('power') && <CreateButton />}</TopToolbar>
       }

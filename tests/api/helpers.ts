@@ -149,8 +149,8 @@ export async function ensureProjectWorld(tag: string): Promise<ProjectWorld> {
   const f = await ensurePersonas();
   const name = (kind: string) => `api ${kind} ${tag} ${runId}`;
 
-  // The INSTEAD OF triggers return NEW as-is, so return=representation gives
-  // back null ids for generated keys; fetch created rows by name instead.
+  // Fetch created rows by name: the fixtures predate the triggers returning
+  // generated ids (TC-API-207), and a lookup also proves the row is readable.
   const created = async (path: string, body: { name: string; [key: string]: unknown }) => {
     const res = await f.power.post(path, body);
     if (res.status >= 300) {

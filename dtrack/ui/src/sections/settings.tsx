@@ -88,7 +88,7 @@ export const SettingsPage = () => {
           pixels works best). Browsers cache favicons, so others may see the change only
           after a reload.
         </Typography>
-        <Box display="flex" alignItems="center" gap={2} my={2}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, my: 2 }}>
           <img
             src={`/favicon.png?v=${version}`}
             alt="Current favicon"
@@ -107,7 +107,7 @@ export const SettingsPage = () => {
           </Button>
           <Typography variant="body2">{file?.name ?? 'No file chosen'}</Typography>
         </Box>
-        <Box display="flex" gap={2}>
+        <Box sx={{ display: 'flex', gap: 2 }}>
           <Button variant="contained" disabled={!file || busy} onClick={upload}>
             Upload
           </Button>

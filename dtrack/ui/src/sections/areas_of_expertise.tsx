@@ -27,7 +27,7 @@ import {
 const EmployeeSelectInput = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('employees', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'username', order: 'asc' },
+    sort: { field: 'username', order: 'ASC' },
     meta: { columns: ['id', 'name:username'] },
   });
   if (isLoading) return null;
@@ -60,7 +60,7 @@ export const AoEList = (props: ListProps) => {
     <List
       {...props}
       actions={<AoEListActions />}
-      sort={{ field: 'name', order: 'asc' }}
+      sort={{ field: 'name', order: 'ASC' }}
       filters={AoEFilters}
       empty={false}
     >

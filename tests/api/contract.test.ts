@@ -45,9 +45,6 @@ describe('UI-API contract', () => {
   });
 
   test('TC-API-205: created rows come back with Prefer: return=representation', async () => {
-    // Note: the INSTEAD OF triggers return NEW as-is, so generated ids are
-    // null in the representation — a quirk the UI currently lives with. This
-    // test pins the shape (a row is returned), not the id.
     const name = `api contract aow rep ${Date.now()}`;
     const res = await w.power.post(
       '/areas_of_work',
@@ -56,6 +53,56 @@ describe('UI-API contract', () => {
     );
     expect(res.status).toBe(201);
     expect(res.body?.[0]?.name).toBe(name);
+    expect(typeof res.body?.[0]?.id).toBe('number');
+  });
+
+  test('TC-API-207: creates return the generated id, as the data provider asks', async () => {
+    // react-admin 5 rejects a create response without an id. The data
+    // provider asks for a single object back (Accept: vnd.pgrst.object+json),
+    // and the INSTEAD OF triggers must fill in the generated key.
+    const asDataProvider = {
+      Accept: 'application/vnd.pgrst.object+json',
+      Prefer: 'return=representation',
+    };
+    const stamp = Date.now();
+    const today = new Date().toISOString().slice(0, 10);
+    const creates: [string, Record<string, unknown>, typeof w.power][] = [
+      ['/areas_of_work', { name: `api contract id aow ${stamp}` }, w.power],
+      ['/activities', { name: `api contract id activity ${stamp}` }, w.power],
+      ['/areas_of_expertise', { name: `api contract id aoe ${stamp}` }, w.power],
+      [
+        '/projects',
+        {
+          name: `api contract id project ${stamp}`,
+          description: 'contract',
+          lead_ids: [w.aliceId],
+          member_ids: [],
+          activity_ids: [w.activityId],
+          aow_ids: [w.aowId],
+        },
+        w.power,
+      ],
+      [
+        '/time_trackings',
+        {
+          description: `api contract id tt ${stamp}`,
+          date: today,
+          duration: '0.25 hrs',
+          user: { id: w.bobId },
+          project: { id: w.projectId },
+          activity: { id: w.activityId },
+          aow: { id: w.aowId },
+        },
+        w.bob,
+      ],
+    ];
+    for (const [path, body, client] of creates) {
+      const res = await client.post(path, body, asDataProvider);
+      expect(res.status, path).toBe(201);
+      expect(typeof res.body?.id, path).toBe('number');
+      const back = await client.get(`${path}?id=eq.${res.body.id}&select=id`);
+      expect(back.body, path).toHaveLength(1);
+    }
   });
 
   test('TC-API-206: jsonb arrow filters used by list filters (user->>id)', async () => {

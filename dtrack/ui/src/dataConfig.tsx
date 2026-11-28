@@ -1,5 +1,8 @@
 import { SilentRequest } from '@azure/msal-browser';
-import postgrestRestProvider from '@raphiniert/ra-data-postgrest';
+import postgrestRestProvider, {
+  defaultPrimaryKeys,
+  defaultSchema,
+} from '@raphiniert/ra-data-postgrest';
 import { MsalHttpClientParams, msalRefreshAuth } from 'ra-auth-msal';
 import { addRefreshAuthToDataProvider, fetchUtils, Options } from 'react-admin';
 
@@ -28,7 +31,13 @@ const httpClient = postgrestHttpClient({ msalInstance, tokenRequest });
 
 export const dataProvider = addRefreshAuthToDataProvider(
   withFaviconMethods(
-    postgrestRestProvider(config.apiBaseUri, httpClient),
+    postgrestRestProvider({
+      apiUrl: config.apiBaseUri,
+      httpClient,
+      defaultListOp: 'eq',
+      primaryKeys: defaultPrimaryKeys,
+      schema: defaultSchema,
+    }),
     httpClient,
     config.apiBaseUri,
   ),

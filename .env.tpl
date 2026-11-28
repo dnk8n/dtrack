@@ -23,7 +23,7 @@ AZURE_TENANT_ID=dummy
 AZURE_CLIENT_ID=dummy
 # PostgREST settings
 PGRST_DB_ANON_ROLE=anon
-PGRST_JWT_ROLE_CLAIM_KEY=.preferred_username
+PGRST_JWT_ROLE_CLAIM_KEY=$.preferred_username
 # React Admin settings
 PALETTE_PRIMARY=#330808
 PALETTE_SECONDARY=#A32122

@@ -40,7 +40,7 @@ const getCachedEmployeeProfile = async (idToken?: string) => {
     cachedProfile = { idToken, profile };
     return profile;
   } catch (error) {
-    throw new Error(`Error fetching employee profile: ${error}`);
+    throw new Error(`Error fetching employee profile: ${error}`, { cause: error });
   }
 };
 

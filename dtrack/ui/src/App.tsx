@@ -2,7 +2,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import EmojiObjectsIcon from '@mui/icons-material/EmojiObjects';
 import FolderSpecialIcon from '@mui/icons-material/FolderSpecial';
 import GroupsIcon from '@mui/icons-material/Groups';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import ListAltIcon from '@mui/icons-material/ListAlt';
 import PersonIcon from '@mui/icons-material/Person';
 import PlaceIcon from '@mui/icons-material/Place';

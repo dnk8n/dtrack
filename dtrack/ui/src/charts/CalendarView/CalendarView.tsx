@@ -66,7 +66,7 @@ export const CalendarView: FC<CalendarViewProps> = ({ userId }) => {
         ...(userId ? { user_id: userId } : {}),
         'daterange@cd': `[${start},${end})`,
       },
-      sort: { field: 'day', order: 'asc' },
+      sort: { field: 'day', order: 'ASC' },
       meta: { columns: ['id', 'day', 'duration'] },
     },
     { enabled: dateRange ? true : false },
