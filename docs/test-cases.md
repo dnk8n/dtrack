@@ -183,6 +183,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-020 | The dashboard renders for a user with data | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
+| TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
 
 ## UI unit level
 
