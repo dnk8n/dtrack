@@ -1,3 +1,6 @@
+/* Layout for the pages that show a chart (the dashboard and the record
+   pages' Chart tabs), plus the sunburst's centre total. */
+
 .RaTabbedShowLayout-content {
   padding: 8px 16px 0px 16px !important;
 }
