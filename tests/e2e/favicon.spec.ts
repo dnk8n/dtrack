@@ -81,3 +81,42 @@ test('TC-E2E-061: fetching and uploading the favicon logs no database permission
     .filter((line) => /WARNING|permission denied/.test(line));
   expect(problems).toEqual([]);
 });
+
+// The tab icon after a reload or in a new tab must be the uploaded one, not
+// a copy of the built-in favicon the browser cached on an earlier visit.
+// The bytes are read with fetch() and the default cache mode, so they come
+// from the same HTTP cache the browser's favicon loader uses.
+test('TC-E2E-062: the uploaded favicon survives a reload and shows in a new tab', async ({
+  page,
+  context,
+}) => {
+  const tabIcon = (p: Page) =>
+    p.evaluate(async () => {
+      const link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+      const res = await fetch(link!.href);
+      return Array.from(new Uint8Array(await res.arrayBuffer()));
+    });
+  const isCustom = (bytes: number[]) => Buffer.from(bytes).equals(custom);
+
+  await login(page, POWER_EMAIL);
+  // A browser that visited before the upload holds the built-in favicon in
+  // its cache.
+  expect(Buffer.from(await tabIcon(page)).equals(builtIn)).toBe(true);
+
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await upload(page);
+  try {
+    await page.reload();
+    await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
+    expect(isCustom(await tabIcon(page))).toBe(true);
+
+    const tab = await context.newPage();
+    await tab.goto('/');
+    await expect(tab.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
+    expect(isCustom(await tabIcon(tab))).toBe(true);
+    await tab.close();
+  } finally {
+    // Leave the built-in favicon for the other specs, pass or fail.
+    await restoreDefault(page);
+  }
+});

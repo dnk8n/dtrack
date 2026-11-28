@@ -208,6 +208,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
 | TC-E2E-060 | A power user uploads a favicon on the Settings page, the UI serves it at `/favicon.png`, and Restore default brings back the built-in one | automated |
 | TC-E2E-061 | Fetching `/favicon.png` anonymously, opening Settings and uploading a favicon as the power user log no `WARNING` or `permission denied` lines in the postgres log (anonymous requests run `pre.request()` as `anon`) | automated |
+| TC-E2E-062 | After an upload, the tab icon is the uploaded favicon after a reload and in a new tab, even in a browser that cached the built-in one earlier | automated |
 
 ## UI unit level
 
