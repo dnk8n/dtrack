@@ -17,7 +17,7 @@ play_env = $(if $(filter $(env),staging prod),$(env),null)
 args ?=
 
 .PHONY: precommit infra infra-destroy play help env setup dev demo initdb \
-	migrate migration power-user down clean test test-db test-api test-e2e test-ops
+	migrate migration power-user down clean test test-db test-api test-e2e test-ops test-ui
 
 precommit:
 	pre-commit run --all-files
@@ -90,6 +90,10 @@ test-e2e:
 test-ops:
 	./tests/run-ops-tests.sh
 
+# UI unit tests (Vitest in jsdom); no stack needed.
+test-ui:
+	cd dtrack/ui && yarn test
+
 # Revive a suite's stopped test environment for post-mortem/debugging (data
 # intact in its volume; never reruns tests), e.g. `make test-inspect-api`.
 test-inspect-%:
@@ -130,6 +134,7 @@ help:
 	@echo "  test-api       Run the HTTP tests against PostgREST."
 	@echo "  test-e2e       Run the Playwright end-to-end tests."
 	@echo "  test-ops       Run the server operations round trip (backup, restore, keys)."
+	@echo "  test-ui        Run the UI unit tests (no stack needed)."
 	@echo "  test-inspect-<s>  Revive suite <s>'s stopped test environment (db|api|e2e)"
 	@echo "                   for post-mortem/debugging; never reruns tests, the last"
 	@echo "                   run's data is still in the volume."

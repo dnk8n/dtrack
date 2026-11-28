@@ -78,3 +78,28 @@ test('TC-E2E-020: the dashboard renders for a user with data', async ({ page }) 
     timeout: 15_000,
   });
 });
+
+test('TC-E2E-021: the dashboard sunburst zooms in on click and back out', async ({
+  page,
+}) => {
+  // A missing d3 module only breaks the production bundle, where a click
+  // throws instead of zooming, so watch for page errors too.
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await login(page, POWER_EMAIL);
+  await page.goto('/');
+  const chart = page.locator('svg:has(.total-hours)');
+  // The first arc is the largest top-level node; with four axes it has children.
+  const arc = chart.locator('path').first();
+  await expect(arc).toHaveAttribute('fill-opacity', '0.6', { timeout: 15_000 });
+
+  // Zooming in makes the clicked node the centre, so its own arc fades out.
+  // dispatchEvent, not click(): the arc's bounding-box centre can fall on the
+  // centre circle.
+  await arc.dispatchEvent('click');
+  await expect(arc).toHaveAttribute('fill-opacity', '0');
+
+  await chart.locator('circle').dispatchEvent('click');
+  await expect(arc).toHaveAttribute('fill-opacity', '0.6');
+  expect(errors).toEqual([]);
+});

@@ -26,6 +26,10 @@ jobs:
         working-directory: dtrack/ui
         run: yarn type-check
 
+      - name: UI unit tests
+        working-directory: dtrack/ui
+        run: yarn test
+
       - name: Lint UI (eslint, no fixes)
         working-directory: dtrack/ui
         run: npx eslint ./src --quiet
