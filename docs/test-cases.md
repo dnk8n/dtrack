@@ -162,8 +162,9 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-API-202 | JSONB containment filters on embedded relations (`areas_of_work=cs.[{"id":N}]`) | automated |
 | TC-API-203 | Exact counts via `Prefer: count=exact` (Content-Range) | automated |
 | TC-API-204 | Ordering by nested JSONB fields (`order=user->name.asc`) | automated |
-| TC-API-205 | `Prefer: return=representation` returns the created row (note: generated ids are currently null in the representation — a quirk of the INSTEAD OF triggers) | automated |
+| TC-API-205 | `Prefer: return=representation` returns the created row, with its generated id | automated |
 | TC-API-206 | JSONB arrow filters used by list filters (`user->>id=eq.N`) | automated |
+| TC-API-207 | Creates made the way the data provider makes them (single-object `Accept`, `return=representation`) return the generated id for areas of work, activities, AoEs, projects and time trackings (react-admin 5 rejects a create without one) | automated |
 
 ## Security posture
 
