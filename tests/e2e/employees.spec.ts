@@ -44,7 +44,7 @@ test('TC-E2E-050b: promote that account to power despite the warning', async ({
 }) => {
   await login(page, POWER_EMAIL);
   await openFilteredList(page);
-  await accountRow(page).getByRole('cell').first().click();
+  await accountRow(page).locator('td.column-username').click();
   await page.getByRole('link', { name: 'Edit' }).click();
 
   await expect(page.getByText(FORMAT_WARNING)).toBeVisible({ timeout: 15_000 });
