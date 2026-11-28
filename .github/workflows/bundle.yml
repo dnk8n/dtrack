@@ -2,7 +2,8 @@
 # instead of a checkout. docs/runbooks/server-install.md.
 #
 # - Every PR and push to main: build the bundle, install it into a scratch
-#   directory exactly as a server would, and run the server stack's database
+#   directory exactly as a server would, re-run the install as an upgrade
+#   does, and run the server stack's database
 #   path (ops init, power-user, backup, rotate-keys with a PostgREST reload)
 #   against postgres and ops images built from this commit.
 # - A published release: attach dtrack-server-X.Y.Z.tar.gz and its .sha256
@@ -63,6 +64,23 @@ jobs:
           tar -xzf "dtrack-server-$TAG.tar.gz"
           sudo -E "./dtrack-server-$TAG/install.sh" --dir "$DIR" </dev/null
           sudo stat -c '%a %U:%G %n' "$DIR/.env" "$DIR/acme/acme.json" "$BACKUP_DIR" /etc/cron.d/dtrack
+
+      - name: Re-run the install, as an upgrade does
+        run: |
+          # Ubuntu 26.04 ships the Rust coreutils (uutils), whose `install`
+          # broke re-runs once /etc/cron.d/dtrack existed: re-run with GNU
+          # coreutils and again with uutils first on PATH.
+          sudo apt-get update -qq && sudo apt-get install -y -qq rust-coreutils >/dev/null
+          uutils=/usr/lib/cargo/bin/coreutils
+          test -x "$uutils/install"
+          env_before="$(sudo sha256sum "$DIR/.env")"
+          cd "dist/dtrack-server-$TAG"
+          sudo ./install.sh --dir "$DIR" </dev/null
+          sudo env "PATH=$uutils:$PATH" ./install.sh --dir "$DIR" </dev/null
+          test "$(sudo sha256sum "$DIR/.env")" = "$env_before"
+          test "$(sudo stat -c '%a %U:%G' /etc/cron.d/dtrack)" = "644 root:root"
+          test "$(grep -c "cd $DIR && docker compose" /etc/cron.d/dtrack)" = 2
+          test -z "$(sudo find /etc/cron.d -name '.dtrack.*')"
 
       - name: ops init, power-user, backup
         working-directory: ${{ env.DIR }}
