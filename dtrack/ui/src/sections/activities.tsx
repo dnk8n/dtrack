@@ -164,7 +164,7 @@ export const ActivityShow = () => {
           </ReferenceArrayField>
         </TabbedShowLayout.Tab>
         <TabbedShowLayout.Tab label="Chart">
-          <Box display="flex" className="chart-container">
+          <Box sx={{ display: 'flex' }} className="chart-container">
             <Box className="chart-left">
               <TextField source="name" />
               <MuiAutocomplete

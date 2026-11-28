@@ -4,7 +4,9 @@
 FROM node:26 AS react-build
 WORKDIR /app
 COPY ./package.json ./yarn.lock ./
-RUN yarn
+# Newer official Node images may ship without Yarn 1; install it if missing.
+RUN command -v yarn >/dev/null 2>&1 || npm install -g yarn@1.22.22
+RUN yarn install --frozen-lockfile
 COPY . ./
 # RUNTIME_CONFIG=true builds the publishable production image: no tenant,
 # client or host is baked in; the container writes /config.js from its

@@ -2,7 +2,7 @@
 
 Everything runs in Docker Compose. The host prerequisites are Docker with
 the compose plugin and optionally, for UI work outside containers,
-Node 24 (the version the UI image and CI use) with yarn.
+Node 26 (the version the UI image and CI use) with yarn.
 
 On macOS without Docker Desktop:
 

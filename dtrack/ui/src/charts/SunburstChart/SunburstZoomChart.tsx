@@ -108,7 +108,7 @@ export const SunburstZoomChart = ({ data, handleDownload }) => {
     path.on('mouseover', function (_event, d) {
       setHoveredElement(d);
     });
-    path.on('mouseout', function (_event, d) {
+    path.on('mouseout', function () {
       setHoveredElement(null);
     });
     const label = g

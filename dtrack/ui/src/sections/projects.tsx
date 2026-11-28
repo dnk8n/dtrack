@@ -53,7 +53,7 @@ import { handleSummaryExport } from '../utils/utils';
 const EmployeeSelectInput = (props: AutocompleteArrayInputProps) => {
   const { data, isLoading } = useGetList('all_employees', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'username', order: 'asc' },
+    sort: { field: 'username', order: 'ASC' },
     meta: { columns: ['id', 'name:username'] },
   });
   const lead_ids = useWatch({ name: 'lead_ids' }) || [];
@@ -72,7 +72,7 @@ const EmployeeSelectInput = (props: AutocompleteArrayInputProps) => {
 const EmployeeSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('employees', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'username', order: 'asc' },
+    sort: { field: 'username', order: 'ASC' },
     meta: { columns: ['id', 'name:username'] },
   });
   if (isLoading) return null;
@@ -84,7 +84,7 @@ const EmployeeSelectInputFilter = (props: AutocompleteInputProps) => {
 const ActivitySelectInput = (props: AutocompleteArrayInputProps) => {
   const { data, isLoading } = useGetList('activities', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -97,7 +97,7 @@ const ActivitySelectInput = (props: AutocompleteArrayInputProps) => {
 const ActivitySelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('activities', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -110,7 +110,7 @@ const ActivitySelectInputFilter = (props: AutocompleteInputProps) => {
 const ProjectSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('projects', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -122,7 +122,7 @@ const ProjectSelectInputFilter = (props: AutocompleteInputProps) => {
 const AowSelectInput = (props: AutocompleteArrayInputProps) => {
   const { data, isLoading } = useGetList('areas_of_work', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -133,7 +133,7 @@ const AowSelectInput = (props: AutocompleteArrayInputProps) => {
 const AowSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('areas_of_work', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -171,7 +171,7 @@ export const ProjectList = (props: ListProps) => {
       actions={<ProjectListActions />}
       filters={ProjectFilters}
       exporter={false}
-      sort={{ field: 'name', order: 'asc' }}
+      sort={{ field: 'name', order: 'ASC' }}
       empty={false}
     >
       <Datagrid
@@ -328,7 +328,7 @@ export const ProjectShow = () => {
           </ReferenceArrayField>
         </TabbedShowLayout.Tab>
         <TabbedShowLayout.Tab label="Chart">
-          <Box display="flex" className="chart-container">
+          <Box sx={{ display: 'flex' }} className="chart-container">
             <Box className="chart-left">
               <TextField source="name" />
               <MuiAutocomplete

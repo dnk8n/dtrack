@@ -49,7 +49,7 @@ import { handleSummaryExport } from '../utils/utils';
 const AoESelectInput = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('areas_of_expertise', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -71,7 +71,7 @@ const EmployeeSelectInput = (
 ) => {
   const { data, isLoading } = useGetList(props.getListResource, {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'username', order: 'asc' },
+    sort: { field: 'username', order: 'ASC' },
     meta: { columns: ['id', 'name:username'] },
   });
   const lead_id = useWatch({ name: 'lead.id' }) || null;
@@ -137,7 +137,7 @@ export const TeamList = () => {
   return (
     <List
       actions={<TeamListActions />}
-      sort={{ field: 'id', order: 'asc' }}
+      sort={{ field: 'id', order: 'ASC' }}
       filters={TeamFilters}
       empty={false}
     >
@@ -332,7 +332,7 @@ export const TeamShow = () => {
           </ReferenceArrayField>
         </TabbedShowLayout.Tab>
         <TabbedShowLayout.Tab label="Chart">
-          <Box display="flex" className="chart-container">
+          <Box sx={{ display: 'flex' }} className="chart-container">
             <Box className="chart-left">
               <>
                 <ReferenceField

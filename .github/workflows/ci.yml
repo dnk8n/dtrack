@@ -28,7 +28,7 @@ jobs:
 
       - name: Lint UI (eslint, no fixes)
         working-directory: dtrack/ui
-        run: npx eslint ./src --ext .jsx,.js,.ts,.tsx --quiet --ignore-path ./.gitignore
+        run: npx eslint ./src --quiet
 
       - name: Check UI formatting (prettier, no fixes)
         working-directory: dtrack/ui

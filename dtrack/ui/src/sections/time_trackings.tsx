@@ -39,7 +39,7 @@ const EmployeeSelectInput = (props: AutocompleteInputProps) => {
     'employees',
     {
       pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-      sort: { field: 'username', order: 'asc' },
+      sort: { field: 'username', order: 'ASC' },
       meta: { columns: ['id', 'name:username'] },
       ...(!permissions.roles.some((role: string) => ['power', 'lead'].includes(role))
         ? { filter: { id: identity?.id } }
@@ -79,7 +79,7 @@ const DurationInput = (props: AutocompleteInputProps) => {
 const AowSelectInput = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('areas_of_work', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -94,7 +94,7 @@ const ProjectSelectInput = (props: AutocompleteInputProps) => {
     'projects',
     {
       pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-      sort: { field: 'name', order: 'asc' },
+      sort: { field: 'name', order: 'ASC' },
       filter: { 'areas_of_work@cs': `[{"id": ${aowId}}]` },
       meta: { columns: ['id', 'name'] },
     },
@@ -116,7 +116,7 @@ const ProjectSelectInput = (props: AutocompleteInputProps) => {
 const ProjectSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('projects', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -131,7 +131,7 @@ const ActivitySelectInput = (props: AutocompleteInputProps) => {
     'activities',
     {
       pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-      sort: { field: 'name', order: 'asc' },
+      sort: { field: 'name', order: 'ASC' },
       filter: { 'projects@cs': `[{"id": ${projectId}}]` },
       meta: { columns: ['id', 'name'] },
     },
@@ -153,7 +153,7 @@ const ActivitySelectInput = (props: AutocompleteInputProps) => {
 const ActivitySelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('activities', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'name', order: 'asc' },
+    sort: { field: 'name', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -169,7 +169,7 @@ const TeamInput = (props: AutocompleteInputProps) => {
     'aoe_teams',
     {
       pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-      sort: { field: 'id', order: 'asc' },
+      sort: { field: 'id', order: 'ASC' },
       meta: { columns: ['id', 'name'] },
       filter: permissions.roles.includes('power') ? {} : { 'lead->>id': identity?.id },
     },
@@ -215,6 +215,7 @@ interface FormattedDateFieldProps extends DateFieldProps {
 
 const FormattedDateField = (props: FormattedDateFieldProps) => {
   const record = useRecordContext();
+  if (!record) return null;
   const tooltipDate = new Date(record[props.source]).toLocaleString('en-GB', {
     weekday: 'long',
     day: 'numeric',
@@ -263,7 +264,7 @@ export const TimeTrackingList = () => {
   if (identityLoading || permissionsLoading) return null;
   return (
     <List
-      sort={{ field: 'date', order: 'desc' }}
+      sort={{ field: 'date', order: 'DESC' }}
       filters={TimeTrackingFilters(identity, permissions)}
       filterDefaultValues={{ 'user->>id': identity?.id }}
       exporter={exporter}

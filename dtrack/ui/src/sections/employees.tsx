@@ -84,7 +84,7 @@ const RolesField = (props: FieldProps<EmployeeRecord>) => (
 const EmployeeSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('employees', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'username', order: 'asc' },
+    sort: { field: 'username', order: 'ASC' },
     meta: { columns: ['id', 'name:username'] },
   });
   if (isLoading) return null;
@@ -96,7 +96,7 @@ const EmployeeSelectInputFilter = (props: AutocompleteInputProps) => {
 const ProjectSelectInput = (props: AutocompleteArrayInputProps) => {
   const { data, isLoading } = useGetList('projects', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'id', order: 'asc' },
+    sort: { field: 'id', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   const lead_of_project_ids = useWatch({ name: 'lead_of_project_ids' }) || [];
@@ -119,7 +119,7 @@ const ProjectSelectInput = (props: AutocompleteArrayInputProps) => {
 const ProjectSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('projects', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'id', order: 'asc' },
+    sort: { field: 'id', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -132,7 +132,7 @@ const ProjectSelectInputFilter = (props: AutocompleteInputProps) => {
 const TeamSelectInputFilter = (props: AutocompleteInputProps) => {
   const { data, isLoading } = useGetList('aoe_teams', {
     pagination: { page: 1, perPage: Number.MAX_SAFE_INTEGER },
-    sort: { field: 'id', order: 'asc' },
+    sort: { field: 'id', order: 'ASC' },
     meta: { columns: ['id', 'name'] },
   });
   if (isLoading) return null;
@@ -179,7 +179,7 @@ export const EmployeeList = () => {
   if (identityLoading || permissionsLoading) return null;
   return (
     <List
-      sort={{ field: 'username', order: 'asc' }}
+      sort={{ field: 'username', order: 'ASC' }}
       actions={
         <TopToolbar>
           {permissions.roles.includes('power') && (
@@ -353,7 +353,7 @@ export const EmployeeShow = () => {
         </TabbedShowLayout.Tab>
         {canViewComponents && (
           <TabbedShowLayout.Tab label="Chart">
-            <Box display="flex" className="chart-container">
+            <Box sx={{ display: 'flex' }} className="chart-container">
               <Box className="chart-left">
                 <TextField source="username" />
                 <MuiAutocomplete

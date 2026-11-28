@@ -16,7 +16,7 @@ type RecordType = {
 
 export const ArrayCountField = ({ source, label }: ArrayCountFieldProps) => {
   const record = useRecordContext<RecordType>();
-  const array = record[source];
+  const array = record?.[source];
   const count = array ? array.length : 0;
   const items = array ? array.map((item) => item.name).join(', ') : '';
 
