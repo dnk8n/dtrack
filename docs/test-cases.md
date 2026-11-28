@@ -32,6 +32,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-SCH-006 | Privilege tiers are cumulative: pm/lead inherit basic, power inherits pm and lead | automated |
 | TC-SCH-007 | `power` bypasses row-level security | automated |
 | TC-SCH-008 | `anon` has no SELECT on data views — API access is opt-in per role | automated |
+| TC-SCH-009 | `anon`'s whole surface: no privilege on any `api`/`pre` table, view, column or sequence; EXECUTE only on `api.favicon`, `api.onboard` and `pre.request`; no usage on `internal`/`auth`; member of no role | automated |
 
 ## Authentication & onboarding
 
@@ -45,6 +46,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-AUTH-105 | The OpenAPI description is served at the API root | automated |
 | TC-AUTH-106 | A user whose sign-in name (UPN) has capitals is created with that exact email and authenticates as itself | automated |
 | TC-AUTH-107 | Role matching is exact-case: a token whose name differs from the employee email only in case is refused (role does not exist) | automated |
+| TC-AUTH-108 | Without a token, every operation on every endpoint in the OpenAPI description is refused (401/403, `42501`), except onboarding and reading the favicon | automated |
 | TC-ONB-101 | `POST /rpc/onboard` is callable anonymously and rejects invalid id tokens | automated |
 | TC-ONB-002 | `auth.create_user` succeeds under PostgREST's request search_path (`api, public`) with no `cyanaudit.uid`, as in anonymous onboarding (#70) | automated |
 | TC-ONB-001 | First login of an unknown Azure user onboards them (role + `auth.users` row) and the SPA proceeds | manual — needs a real Azure id token; verified in staging |
@@ -60,11 +62,13 @@ journeys. A journey may be implemented as several serial specs
 | TC-EMP-005 | `auth.del_user` drops the role and deletes the users row of an application user | automated |
 | TC-EMP-006 | An employee created without an email gets the creating user's email domain | automated |
 | TC-EMP-007 | Creating an employee with no email and no caller domain to derive raises an error | automated |
+| TC-EMP-008 | A username that is not `FirstName.LastName` (special accounts) is accepted by `auth.create_user`, names default from the local part, and the account can be granted power | automated |
 | TC-EMP-101 | A power user can create an employee through `POST /employees` | automated |
 | TC-EMP-102 | A newly created employee can authenticate and see themself | automated |
 | TC-EMP-103 | A basic user cannot create employees | automated |
 | TC-EMP-104 | An unrelated user sees only themself in the employees list | automated |
 | TC-EMP-105 | A power user can update another employee's profile | automated |
+| TC-EMP-107 | A power user can create an account with a non-standard username through the API and promote/demote it to power | automated |
 | TC-EMP-106 | An employee can update their own profile fields | **xfail** — `internal.employees_upsert` writes via `INSERT … ON CONFLICT`, and only `power` has INSERT on `auth.users`, so self-updates 403 despite `update_users_policy` intending them |
 
 ## Projects
@@ -143,6 +147,22 @@ journeys. A journey may be implemented as several serial specs
 | TC-FAQ-103 | Basic users cannot create FAQs | automated |
 | TC-FAQ-104 | Power sees drafts too | automated |
 
+## Site settings (favicon)
+
+| Id | Test case | Status |
+| --- | --- | --- |
+| TC-FAV-001 | `internal.favicon` and `api.favicon` / `api.set_favicon` / `api.clear_favicon` exist | automated |
+| TC-FAV-002 | Anyone (including `anon`) can read the favicon; only `power` can set or clear it, and `basic` cannot write the table directly | automated |
+| TC-FAV-003 | With no custom favicon, `api.favicon()` raises `PT404` (HTTP 404) | automated |
+| TC-FAV-004 | A power user uploads a PNG; its type is derived from the file signature and the bytes read back unchanged | automated |
+| TC-FAV-005 | An ICO upload replaces the PNG; there is only ever one favicon row | automated |
+| TC-FAV-006 | SVG or other non-PNG/ICO files, files over 64 KiB, and invalid base64 are refused | automated |
+| TC-FAV-007 | The image bytes are excluded from the Cyan Audit log | automated |
+| TC-FAV-101 | Over HTTP, basic users (403) and anonymous callers (401) cannot set or clear the favicon | automated |
+| TC-FAV-102 | An uploaded PNG or ICO is served anonymously by `GET /rpc/favicon` with the matching Content-Type | automated |
+| TC-FAV-103 | Bad uploads (SVG, over 64 KiB, not base64) get 400 and leave the current favicon untouched | automated |
+| TC-FAV-104 | Clearing the favicon makes `GET /rpc/favicon` answer 404 again | automated |
+
 ## Dashboard plots
 
 | Id | Test case | Status |
@@ -180,8 +200,11 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-002 | An unknown user cannot reach the workspace | automated |
 | TC-E2E-010 | Core journey (serial specs a–e): create AoW → activity → project (linked, with manager) → log time through the cascading selects → entry appears in the list | automated |
 | TC-E2E-020 | The dashboard renders for a user with data | automated |
+| TC-E2E-050 | Non-standard usernames (serial specs a–b): the employee form warns that the username is not `FirstName.LastName` but still saves; such an account can be created and promoted to power | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
+| TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
+| TC-E2E-060 | A power user uploads a favicon on the Settings page, the UI serves it at `/favicon.png`, and Restore default brings back the built-in one | automated |
 
 ## UI unit level
 

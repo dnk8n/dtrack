@@ -7,9 +7,16 @@ import ListAltIcon from '@mui/icons-material/ListAlt';
 import PersonIcon from '@mui/icons-material/Person';
 import PlaceIcon from '@mui/icons-material/Place';
 import { LoginPage as ProductionLoginPage } from 'ra-auth-msal';
-import { Admin, AuthProvider, DataProvider, LoginComponent, Resource } from 'react-admin';
+import {
+  Admin,
+  AuthProvider,
+  CustomRoutes,
+  DataProvider,
+  LoginComponent,
+  Resource,
+} from 'react-admin';
 import { defaultTheme } from 'react-admin';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, Route } from 'react-router-dom';
 
 import { authProvider as productionAuthProvider } from './authConfig';
 import { config } from './config';
@@ -40,6 +47,7 @@ import {
   ProjectList,
   ProjectShow,
 } from './sections/projects';
+import { SettingsPage } from './sections/settings';
 import { TeamCreate, TeamEdit, TeamList, TeamShow } from './sections/teams';
 import {
   TimeTrackingCreate,
@@ -159,6 +167,9 @@ export const App = () => {
               icon={HelpOutlineIcon}
               options={{ label: 'FAQs' }}
             />
+            <CustomRoutes>
+              <Route path="/settings" element={<SettingsPage />} />
+            </CustomRoutes>
           </>
         )}
       </Admin>

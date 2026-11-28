@@ -79,6 +79,7 @@ INSERT/UPDATE/DELETE on the view into writes against `internal` tables:
 | `aoe_teams` | upsert + delete (also grants/revokes `lead`) | `internal.aoe_hierarchies` |
 | `time_trackings` | insert + update + delete | `internal.time_trackings` |
 | `faqs` | none (plain view, RLS on table) | `internal.faqs` |
+| `favicon()`, `set_favicon(image)`, `clear_favicon()` | RPCs; set/clear are power-only | `internal.favicon` (one row, see [Front end](#front-end)) |
 | `timetracking_summary(...)`, `duration_calendar` | read-only | dynamic aggregation for dashboard plots |
 
 Views aggregate related entities as JSONB (`{id, name}` pairs and `*_ids`
@@ -223,6 +224,28 @@ production builds never read that file:
 
 The UI's permission checks (e.g. hiding the Employee column for non-leads)
 are cosmetic; real enforcement is RLS in the database.
+
+### Custom favicon
+
+Power users can replace the built-in `favicon.png` from **Settings** in the
+menu (`src/sections/settings.tsx`). The upload (PNG or ICO, up to 64 KiB) is
+stored in the database, in the single-row `internal.favicon`, so it survives
+image updates and travels with backups. The type comes from the file's
+signature, never from the browser; SVG is refused because `/favicon.png` is
+served from the app's own origin and an SVG can carry script. The image bytes
+are excluded from the audit log; who changed it, and when, is still recorded.
+
+- `POST /rpc/set_favicon` `{"image": "<base64>"}` and `POST /rpc/clear_favicon`
+  are executable only by `power` (and the table is writable only by `power`).
+- `GET /rpc/favicon` is executable by `anon`, because browsers fetch favicons
+  without credentials. It returns the image with its Content-Type (a PostgREST
+  `"*/*"` media type handler) or 404 when none is set.
+- The UI's nginx ([nginx.conf](../dtrack/ui/nginx.conf)) answers
+  `/favicon.png` by proxying to `http://postgrest:3000/rpc/favicon` (the
+  compose service name, resolved per request through Docker's DNS) and serves
+  the built-in file on any error, including the API being down. `index.html`
+  and `manifest.json` keep pointing at `/favicon.png`, so nothing else changes
+  and no CSP change is needed.
 
 ## Infrastructure
 

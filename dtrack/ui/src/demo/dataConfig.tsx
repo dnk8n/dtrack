@@ -5,6 +5,8 @@ import postgrestRestProvider, {
 import { fetchUtils, Options } from 'react-admin';
 
 import { config } from '../config';
+import { withFaviconMethods } from '../favicon';
+
 const postgrestHttpClient =
   () =>
   async (url: string, options: Options = {}) => {
@@ -12,10 +14,15 @@ const postgrestHttpClient =
     const user = { authenticated: !!token, token: `Bearer ${token}` };
     return fetchUtils.fetchJson(url, { ...options, user });
   };
-export const demoDataProvider = postgrestRestProvider({
-  apiUrl: config.apiBaseUri,
-  httpClient: postgrestHttpClient(),
-  defaultListOp: 'eq',
-  primaryKeys: defaultPrimaryKeys,
-  schema: defaultSchema,
-});
+const httpClient = postgrestHttpClient();
+export const demoDataProvider = withFaviconMethods(
+  postgrestRestProvider({
+    apiUrl: config.apiBaseUri,
+    httpClient,
+    defaultListOp: 'eq',
+    primaryKeys: defaultPrimaryKeys,
+    schema: defaultSchema,
+  }),
+  httpClient,
+  config.apiBaseUri,
+);

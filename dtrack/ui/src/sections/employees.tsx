@@ -52,6 +52,7 @@ import {
   defaultDaterange,
   Option,
 } from '../utils/Dropdowns';
+import { usernameFormatWarning } from '../utils/username';
 import { handleSummaryExport } from '../utils/utils';
 
 interface EmployeeRecord {
@@ -417,11 +418,25 @@ type EmployeeFormProps = {
   mode: 'create' | 'edit';
 };
 
-const validateUsername = (value: string) => {
-  const regex = /^[A-Z][a-z]*\.[A-Z][a-z]*$/;
-  return regex.test(value)
-    ? undefined
-    : 'Invalid format. The username should be "{FirstName}.{LastName}"';
+// The username format is advisory only: special accounts may not follow
+// FirstName.LastName, so show a warning while editing but never block a save.
+const UsernameInput: React.FC<EmployeeFormProps> = ({ mode }) => {
+  const warning = usernameFormatWarning(useWatch({ name: 'username' }));
+  return (
+    <TextInput
+      disabled={mode === 'edit'}
+      source="username"
+      helperText={
+        warning ? (
+          <Box component="span" sx={{ color: 'warning.main' }}>
+            {warning}
+          </Box>
+        ) : (
+          false
+        )
+      }
+    />
+  );
 };
 
 const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode }) => {
@@ -433,11 +448,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({ mode }) => {
   const emailDomain = String(identity?.email ?? '').split('@')[1] ?? '';
   return (
     <SimpleForm>
-      <TextInput
-        disabled={mode === 'edit'}
-        source="username"
-        validate={validateUsername}
-      />
+      <UsernameInput mode={mode} />
       {mode === 'create' && (
         <FormDataConsumer>
           {({ formData, ...rest }) =>

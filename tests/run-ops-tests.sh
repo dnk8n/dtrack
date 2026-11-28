@@ -50,7 +50,10 @@ ops backup
 backup="$(in_backups sh -c 'cd /backups && ls -1 dtrack-*.tar | tail -1')"
 [[ -n "${backup}" ]] || fail "no backup written"
 [[ "$(in_backups stat -c %a "/backups/${backup}")" == 640 ]] || fail "backup mode is not 640"
-in_backups tar -tf "/backups/${backup}" | grep -q '^dtrack.dump$' || fail "backup lacks dtrack.dump"
+# Capture, then grep: `docker … | grep -q` fails under pipefail whenever grep
+# exits on its match before docker has written everything (broken pipe).
+listing="$(in_backups tar -tf "/backups/${backup}")"
+grep -qx 'dtrack.dump' <<<"${listing}" || fail "backup lacks dtrack.dump"
 
 echo "--> ops restore refuses a database that has data"
 if ops restore "${backup}"; then
@@ -87,8 +90,8 @@ tenant=72f988bf-86f1-41af-91ab-2d7cd011db47
 keys_volume="${COMPOSE_PROJECT_NAME}-keys"
 docker volume rm -f "${keys_volume}" >/dev/null
 docker compose run --rm -T -e AZURE_TENANT_ID="${tenant}" -v "${keys_volume}:/keys" ops rotate-keys
-docker compose run --rm -T -e AZURE_TENANT_ID="${tenant}" -v "${keys_volume}:/keys" ops rotate-keys | grep -q unchanged ||
-    fail "second rotate-keys should report unchanged keys"
+second="$(docker compose run --rm -T -e AZURE_TENANT_ID="${tenant}" -v "${keys_volume}:/keys" ops rotate-keys)"
+grep -q unchanged <<<"${second}" || fail "second rotate-keys should report unchanged keys"
 perms="$(docker run --rm -v "${keys_volume}:/keys" --entrypoint stat dtrack-ops:local -c '%a %u' /keys/jwt-secret)"
 [[ "${perms}" == "600 1000" ]] || fail "keys file is '${perms}', expected '600 1000'"
 docker volume rm -f "${keys_volume}" >/dev/null

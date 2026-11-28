@@ -8,6 +8,7 @@ import { addRefreshAuthToDataProvider, fetchUtils, Options } from 'react-admin';
 
 import { msalInstance, tokenRequest } from './authConfig';
 import { config } from './config';
+import { withFaviconMethods } from './favicon';
 
 type MsalHttpClientParamsRequiredTokenRequest = MsalHttpClientParams & {
   tokenRequest: SilentRequest;
@@ -26,14 +27,20 @@ const postgrestHttpClient =
     return fetchUtils.fetchJson(url, { ...options, user });
   };
 
+const httpClient = postgrestHttpClient({ msalInstance, tokenRequest });
+
 export const dataProvider = addRefreshAuthToDataProvider(
-  postgrestRestProvider({
-    apiUrl: config.apiBaseUri,
-    httpClient: postgrestHttpClient({ msalInstance, tokenRequest }),
-    defaultListOp: 'eq',
-    primaryKeys: defaultPrimaryKeys,
-    schema: defaultSchema,
-  }),
+  withFaviconMethods(
+    postgrestRestProvider({
+      apiUrl: config.apiBaseUri,
+      httpClient,
+      defaultListOp: 'eq',
+      primaryKeys: defaultPrimaryKeys,
+      schema: defaultSchema,
+    }),
+    httpClient,
+    config.apiBaseUri,
+  ),
   msalRefreshAuth({
     msalInstance,
     tokenRequest,
