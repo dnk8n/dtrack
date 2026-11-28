@@ -71,7 +71,7 @@ describe('authentication and role switching', () => {
   // it lets the internet do. Walk every endpoint the OpenAPI description
   // lists (it lists all of them, whatever the caller's privileges) and try
   // each operation it offers without a token. Only onboarding may run.
-  test('TC-AUTH-108: no endpoint but onboarding works without a token', async () => {
+  test('TC-AUTH-108: no endpoint but onboarding and the favicon works without a token', async () => {
     const spec = (await api('GET', '/')).body;
     const paths: Record<string, Record<string, any>> = spec.paths;
     // A body naming one real column (or every function argument) as null,
@@ -91,7 +91,9 @@ describe('authentication and role switching', () => {
     const tried: string[] = [];
     const allowed: string[] = [];
     for (const [path, ops] of Object.entries(paths)) {
-      if (path === '/' || path === '/rpc/onboard') continue;
+      // Onboarding, and the favicon (browsers fetch it without credentials;
+      // it returns only the image, see TC-FAV-102), are anonymous by design.
+      if (path === '/' || path === '/rpc/onboard' || path === '/rpc/favicon') continue;
       const calls: [string, unknown][] = [];
       if (path.startsWith('/rpc/')) {
         if (ops.post) calls.push(['POST', argsBody(ops.post)]);

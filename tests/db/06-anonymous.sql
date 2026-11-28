@@ -36,16 +36,17 @@ SELECT is_empty($$
       AND has_sequence_privilege('anon', c.oid, p.priv)
 $$, 'TC-SCH-009: anon has no privilege on any api or pre table, view, column or sequence');
 
--- TC-SCH-009: the only functions anon may execute there are onboarding and
--- the pre-request hook.
+-- TC-SCH-009: the only functions anon may execute there are onboarding,
+-- the pre-request hook, and reading the favicon (browsers fetch it without
+-- credentials; TC-FAV-002).
 SELECT set_eq($$
     SELECT format('%I.%I', n.nspname, p.proname)
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname IN ('api', 'pre')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
-$$, ARRAY['api.onboard', 'pre.request'],
-'TC-SCH-009: anon may execute only api.onboard and pre.request');
+$$, ARRAY['api.favicon', 'api.onboard', 'pre.request'],
+'TC-SCH-009: anon may execute only api.favicon, api.onboard and pre.request');
 
 -- TC-SCH-009: anon can't reach the data schemas, nor borrow another role's
 -- privileges.

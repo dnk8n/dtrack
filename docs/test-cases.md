@@ -32,7 +32,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-SCH-006 | Privilege tiers are cumulative: pm/lead inherit basic, power inherits pm and lead | automated |
 | TC-SCH-007 | `power` bypasses row-level security | automated |
 | TC-SCH-008 | `anon` has no SELECT on data views — API access is opt-in per role | automated |
-| TC-SCH-009 | `anon`'s whole surface: no privilege on any `api`/`pre` table, view, column or sequence; EXECUTE only on `api.onboard` and `pre.request`; no usage on `internal`/`auth`; member of no role | automated |
+| TC-SCH-009 | `anon`'s whole surface: no privilege on any `api`/`pre` table, view, column or sequence; EXECUTE only on `api.favicon`, `api.onboard` and `pre.request`; no usage on `internal`/`auth`; member of no role | automated |
 
 ## Authentication & onboarding
 
@@ -46,7 +46,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-AUTH-105 | The OpenAPI description is served at the API root | automated |
 | TC-AUTH-106 | A user whose sign-in name (UPN) has capitals is created with that exact email and authenticates as itself | automated |
 | TC-AUTH-107 | Role matching is exact-case: a token whose name differs from the employee email only in case is refused (role does not exist) | automated |
-| TC-AUTH-108 | Without a token, every operation on every endpoint in the OpenAPI description is refused (401/403, `42501`), except onboarding | automated |
+| TC-AUTH-108 | Without a token, every operation on every endpoint in the OpenAPI description is refused (401/403, `42501`), except onboarding and reading the favicon | automated |
 | TC-ONB-101 | `POST /rpc/onboard` is callable anonymously and rejects invalid id tokens | automated |
 | TC-ONB-002 | `auth.create_user` succeeds under PostgREST's request search_path (`api, public`) with no `cyanaudit.uid`, as in anonymous onboarding (#70) | automated |
 | TC-ONB-001 | First login of an unknown Azure user onboards them (role + `auth.users` row) and the SPA proceeds | manual — needs a real Azure id token; verified in staging |
@@ -147,6 +147,22 @@ journeys. A journey may be implemented as several serial specs
 | TC-FAQ-103 | Basic users cannot create FAQs | automated |
 | TC-FAQ-104 | Power sees drafts too | automated |
 
+## Site settings (favicon)
+
+| Id | Test case | Status |
+| --- | --- | --- |
+| TC-FAV-001 | `internal.favicon` and `api.favicon` / `api.set_favicon` / `api.clear_favicon` exist | automated |
+| TC-FAV-002 | Anyone (including `anon`) can read the favicon; only `power` can set or clear it, and `basic` cannot write the table directly | automated |
+| TC-FAV-003 | With no custom favicon, `api.favicon()` raises `PT404` (HTTP 404) | automated |
+| TC-FAV-004 | A power user uploads a PNG; its type is derived from the file signature and the bytes read back unchanged | automated |
+| TC-FAV-005 | An ICO upload replaces the PNG; there is only ever one favicon row | automated |
+| TC-FAV-006 | SVG or other non-PNG/ICO files, files over 64 KiB, and invalid base64 are refused | automated |
+| TC-FAV-007 | The image bytes are excluded from the Cyan Audit log | automated |
+| TC-FAV-101 | Over HTTP, basic users (403) and anonymous callers (401) cannot set or clear the favicon | automated |
+| TC-FAV-102 | An uploaded PNG or ICO is served anonymously by `GET /rpc/favicon` with the matching Content-Type | automated |
+| TC-FAV-103 | Bad uploads (SVG, over 64 KiB, not base64) get 400 and leave the current favicon untouched | automated |
+| TC-FAV-104 | Clearing the favicon makes `GET /rpc/favicon` answer 404 again | automated |
+
 ## Dashboard plots
 
 | Id | Test case | Status |
@@ -187,6 +203,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
 | TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
+| TC-E2E-060 | A power user uploads a favicon on the Settings page, the UI serves it at `/favicon.png`, and Restore default brings back the built-in one | automated |
 
 ## UI unit level
 
