@@ -1,6 +1,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 import './Sunburst.css';
+// Adds selection.transition(), which the zoom uses. Imported directly so the
+// bundler keeps this side effect: through d3's barrel, Vite 8 drops it.
+import 'd3-transition';
 
 import { FileDownload } from '@mui/icons-material';
 import { Button } from '@mui/material';
