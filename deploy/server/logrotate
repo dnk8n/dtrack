@@ -1,0 +1,14 @@
+# /etc/logrotate.d/dtrack — installed by install.sh with @DIR@ replaced by
+# the install directory. Traefik's access log, which fail2ban reads
+# (/etc/fail2ban/jail.d/dtrack-traefik.conf). copytruncate keeps the file
+# Traefik and fail2ban have open.
+@DIR@/logs/access.log {
+    daily
+    maxsize 50M
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

@@ -18,6 +18,12 @@
 # - Microsoft's signing keys live in the `keys` volume, written by
 #   `ops rotate-keys`, which tells PostgREST to reload through the database.
 # - Every service logs to json-file with rotation, so logs can't fill the disk.
+#   Traefik's access log goes to ./logs/access.log instead (rotated by
+#   /etc/logrotate.d/dtrack), where fail2ban reads it.
+# - Hardening on the public edge (the `traefik-dynamic` config below and the
+#   entry point flags): security headers and a per-IP rate limit on every
+#   route, header names that alias another (X_Auth_User) and encoded path
+#   characters (%2F, %00, ...) rejected with 400.
 name: dtrack
 
 x-logging: &logging
@@ -28,20 +34,41 @@ x-logging: &logging
 
 services:
   traefik:
-    image: traefik:v3.7.20
+    image: traefik:v3.8.0
     command:
       - --log.level=WARN
       - --accesslog=true
+      - --accesslog.filepath=/logs/access.log
       - --api.dashboard=false
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
       - --providers.docker.network=dtrack-proxy
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
       - --entrypoints.web.address=:80
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.web.http.redirections.entrypoint.permanent=true
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.tls.certresolver=le
+      - --entrypoints.websecure.http.middlewares=security-headers@file,rate-limit@file
+      # No backend here needs header names with `_` or `.`, or encoded
+      # slashes, NULs, `;`, `%`, `?` or `#` in the path: refuse them (400).
+      - --entrypoints.web.http.aliasHeadersStrategy=reject
+      - --entrypoints.websecure.http.aliasHeadersStrategy=reject
+      - --entrypoints.web.http.encodedCharacters.allowEncodedSlash=false
+      - --entrypoints.web.http.encodedCharacters.allowEncodedBackSlash=false
+      - --entrypoints.web.http.encodedCharacters.allowEncodedNullCharacter=false
+      - --entrypoints.web.http.encodedCharacters.allowEncodedSemicolon=false
+      - --entrypoints.web.http.encodedCharacters.allowEncodedPercent=false
+      - --entrypoints.web.http.encodedCharacters.allowEncodedQuestionMark=false
+      - --entrypoints.web.http.encodedCharacters.allowEncodedHash=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedSlash=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedBackSlash=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedNullCharacter=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedSemicolon=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedPercent=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedQuestionMark=false
+      - --entrypoints.websecure.http.encodedCharacters.allowEncodedHash=false
       - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
       - --certificatesresolvers.le.acme.storage=/acme/acme.json
       - --certificatesresolvers.le.acme.httpchallenge=true
@@ -52,6 +79,10 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./acme:/acme
+      - ./logs:/logs
+    configs:
+      - source: traefik-dynamic
+        target: /etc/traefik/dynamic.yaml
     networks: [proxy]
     restart: unless-stopped
     logging: *logging
@@ -153,6 +184,31 @@ services:
     networks: [proxy]
     restart: unless-stopped
     logging: *logging
+
+# Traefik's file-provider configuration: middlewares every route on
+# websecure goes through (see --entrypoints.websecure.http.middlewares).
+configs:
+  traefik-dynamic:
+    content: |
+      http:
+        middlewares:
+          # The UI sets its own Content-Security-Policy (dtrack/ui/nginx.conf).
+          # SAMEORIGIN, not DENY: MSAL renews tokens in a hidden same-origin
+          # iframe.
+          security-headers:
+            headers:
+              stsSeconds: 31536000
+              contentTypeNosniff: true
+              customFrameOptionsValue: SAMEORIGIN
+              referrerPolicy: strict-origin-when-cross-origin
+              permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+          # Per client IP, generous for people (a page load makes a few dozen
+          # requests at most) but it slows down scanners: 20/s, bursts of 50.
+          rate-limit:
+            rateLimit:
+              average: 20
+              period: 1s
+              burst: 50
 
 volumes:
   postgres_data:

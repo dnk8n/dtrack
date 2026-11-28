@@ -4,7 +4,10 @@
 # - Every PR and push to main: build the bundle, install it into a scratch
 #   directory exactly as a server would, and run the server stack's database
 #   path (ops init, power-user, backup, rotate-keys with a PostgREST reload)
-#   against postgres and ops images built from this commit.
+#   against postgres and ops images built from this commit. Then the public
+#   edge: Traefik and the UI image from this commit (security headers, real
+#   404s for missing files, refused header names and encoded paths, the rate
+#   limit) and the fail2ban jail install.sh adds.
 # - A published release: attach dtrack-server-X.Y.Z.tar.gz and its .sha256
 #   to the release (compose.yaml pinned to the X.Y.Z images).
 name: bundle
@@ -46,6 +49,18 @@ jobs:
               -t "ghcr.io/${{ github.repository_owner }}/$image:$TAG" \
               ./config/dockerfiles/postgres
           done
+
+      - name: Build the UI image as the bundle names it
+        run: |
+          docker buildx build --load --build-arg RUNTIME_CONFIG=true \
+            -f config/dockerfiles/react-admin/Dockerfile \
+            -t "ghcr.io/${{ github.repository_owner }}/dtrack-ui:$TAG" \
+            ./dtrack/ui
+
+      # Before install.sh, which adds the dtrack-traefik jail when fail2ban
+      # is present (as on the servers this targets).
+      - name: Install fail2ban
+        run: sudo apt-get install -y -q fail2ban
 
       - name: Build the bundle
         run: deploy/server/build-bundle.sh "$TAG" "${{ github.repository_owner }}" dist
@@ -92,6 +107,75 @@ jobs:
           sudo docker compose logs postgrest | tail -20
           sudo docker compose logs postgrest | grep -q 'Received a config reload message'
           test "$(sudo docker compose ps --status running -q postgrest | wc -l)" = 1
+
+      - name: Public edge (Traefik, UI) and the fail2ban jail
+        working-directory: ${{ env.DIR }}
+        run: |
+          sudo docker compose up -d traefik react-admin
+          base=https://dtrack.example.org
+          c() { curl -sk --resolve dtrack.example.org:443:127.0.0.1 "$@"; }
+          code() { c -o /dev/null -w '%{http_code}' "$@"; }
+          expect() { # expect <status> [curl args...] <url>
+            local want="$1" got; shift
+            got="$(code "$@")"
+            echo "$got $*"
+            [ "$got" = "$want" ] || { echo "expected $want" >&2; exit 1; }
+          }
+          for _ in $(seq 1 60); do [ "$(code "$base/")" = 200 ] && break; sleep 1; done
+
+          # Routes. The certificate is Traefik's default here (no ACME in CI).
+          expect 200 "$base/"
+          expect 200 "$base/employees/1/show"
+          expect 200 "$base/config.js"
+          expect 200 "$base/api/"
+          expect 401 "$base/api/employees"
+          # Scanner probes: real 404s, not the app.
+          for p in /.env /.git/HEAD /wp-login.php /backup.sql /storage/logs/laravel.log /.ssh/id_rsa; do
+            expect 404 "$base$p"
+          done
+          # Refused at the edge: an aliasing header name, encoded path characters.
+          expect 400 -H 'X_Forwarded_User: admin' "$base/"
+          expect 400 "$base/api/employees%2F..%2Fx"
+          expect 400 "$base/x%00.js"
+
+          # Headers: each exactly once (Traefik overrides the UI's own).
+          headers="$(c -D - -o /dev/null "$base/")"
+          echo "$headers"
+          for h in 'strict-transport-security: max-age=31536000' 'x-frame-options: SAMEORIGIN' \
+                   'x-content-type-options: nosniff' 'referrer-policy: strict-origin-when-cross-origin' \
+                   "content-security-policy: default-src 'self' https://login.microsoftonline.com"; do
+            n="$(grep -ci "^$h" <<<"$headers" || true)"
+            [ "$n" = 1 ] || { echo "header '$h' seen $n times" >&2; exit 1; }
+          done
+
+          # fail2ban: the filter counts the probes in Traefik's access log, and
+          # enough of them ban the address through DOCKER-USER.
+          test -f /etc/fail2ban/jail.d/dtrack-traefik.conf
+          sudo fail2ban-client -t
+          for i in $(seq 1 25); do code "$base/probe-$i.php" >/dev/null; done
+          sudo tail -3 logs/access.log
+          sudo fail2ban-regex logs/access.log /etc/fail2ban/filter.d/dtrack-traefik.conf | tee "$RUNNER_TEMP/f2b.log"
+          grep -E '^Lines: .*, [1-9][0-9]* matched' "$RUNNER_TEMP/f2b.log"
+          # Here the probes arrive from Docker's bridge gateway, an address of
+          # this machine, which fail2ban otherwise never bans (ignoreself).
+          printf '[dtrack-traefik]\nignoreself = false\n' | sudo tee /etc/fail2ban/jail.d/zz-ci.local
+          sudo systemctl restart fail2ban
+          for _ in $(seq 1 30); do
+            sudo fail2ban-client status dtrack-traefik 2>/dev/null | grep -q 'Currently banned:[[:space:]]*[1-9]' && break
+            sleep 1
+          done
+          sudo fail2ban-client status dtrack-traefik
+          sudo fail2ban-client status dtrack-traefik | grep -q 'Currently banned:[[:space:]]*[1-9]'
+          sudo iptables -S DOCKER-USER
+          sudo iptables -S DOCKER-USER | grep -q 'f2b-dtrack-traefik'
+          sudo fail2ban-client unban --all
+
+          # Rate limit, last (it uses up this address's allowance): 200
+          # requests at once from one address get some 429s.
+          args=(); for i in $(seq 1 200); do args+=(-o /dev/null "$base/?n=$i"); done
+          codes="$(c -w '%{http_code}\n' "${args[@]}")"
+          echo "429s: $(grep -c 429 <<<"$codes" || true) of 200"
+          grep -q 429 <<<"$codes"
 
       - name: Container logs
         if: failure()

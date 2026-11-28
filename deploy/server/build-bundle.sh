@@ -6,7 +6,8 @@
 #
 # Writes <out>/dtrack-server-<version>.tar.gz and its .sha256. The bundle
 # holds compose.yaml with every DTrack image pinned to <version>, the .env
-# template, the cron file, install.sh and VERSION. Run by
+# template, the cron and logrotate files, the fail2ban filter and jail,
+# install.sh and VERSION. Run by
 # .github/workflows/bundle.yml, which attaches both files to the release.
 set -euo pipefail
 
@@ -30,7 +31,8 @@ if grep -q 'IMAGE_' "$work/$name/compose.yaml"; then
     echo "compose.yaml still references IMAGE_* after pinning" >&2
     exit 1
 fi
-cp env.tpl cron "$work/$name/"
+cp env.tpl cron logrotate "$work/$name/"
+cp -r fail2ban "$work/$name/"
 install -m 755 install.sh "$work/$name/install.sh"
 echo "$version" >"$work/$name/VERSION"
 

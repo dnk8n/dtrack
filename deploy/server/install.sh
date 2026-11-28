@@ -15,7 +15,10 @@
 #   - <dir>/acme/acme.json (600), the backup directory (750, group BACKUP_GROUP).
 # Every run (install and upgrade):
 #   - <dir>/compose.yaml (the previous one is kept as compose.yaml.previous),
-#     <dir>/VERSION, and /etc/cron.d/dtrack.
+#     <dir>/VERSION, /etc/cron.d/dtrack, <dir>/logs/access.log (Traefik's
+#     access log) and /etc/logrotate.d/dtrack.
+#   - If fail2ban is installed, its DTrack filter and jail (bans in Docker's
+#     DOCKER-USER chain). They take effect on `fail2ban-client reload`.
 #   - An existing .env is never overwritten: settings new in this release are
 #     appended with their template values, and listed so you can review them.
 set -euo pipefail
@@ -47,7 +50,8 @@ die() {
 
 [[ "$(id -u)" == 0 ]] || die "run as root (sudo ./install.sh)"
 [[ "$dir" == /* ]] || die "--dir must be an absolute path"
-for f in compose.yaml env.tpl cron VERSION; do
+for f in compose.yaml env.tpl cron logrotate fail2ban/dtrack-traefik.filter.conf \
+    fail2ban/dtrack-traefik.jail.conf VERSION; do
     [[ -f "$here/$f" ]] || die "$here/$f missing: run install.sh from an extracted release bundle"
 done
 command -v docker >/dev/null || die "Docker is not installed (see the install guide, stage 1)"
@@ -142,6 +146,24 @@ install -m 644 "$here/VERSION" "$dir/VERSION"
 echo "--> Installing /etc/cron.d/dtrack"
 sed "s|@DIR@|$dir|g" "$here/cron" | install -m 644 /dev/stdin /etc/cron.d/dtrack
 
+# Traefik's access log. Created up front: fail2ban refuses a jail whose log
+# file doesn't exist yet.
+install -d -m 750 "$dir/logs"
+[[ -f "$dir/logs/access.log" ]] || install -m 640 /dev/null "$dir/logs/access.log"
+echo "--> Installing /etc/logrotate.d/dtrack"
+sed "s|@DIR@|$dir|g" "$here/logrotate" | install -D -m 644 /dev/stdin /etc/logrotate.d/dtrack
+
+f2b_note=""
+if [[ -d /etc/fail2ban/filter.d && -d /etc/fail2ban/jail.d ]]; then
+    echo "--> Installing the fail2ban filter and jail dtrack-traefik"
+    install -m 644 "$here/fail2ban/dtrack-traefik.filter.conf" /etc/fail2ban/filter.d/dtrack-traefik.conf
+    sed "s|@DIR@|$dir|g" "$here/fail2ban/dtrack-traefik.jail.conf" |
+        install -m 644 /dev/stdin /etc/fail2ban/jail.d/dtrack-traefik.conf
+    f2b_note="  fail2ban-client reload                      # load or refresh the dtrack-traefik jail"
+else
+    echo "--> fail2ban is not installed: skipping its dtrack-traefik jail"
+fi
+
 (cd "$dir" && docker compose config --quiet) || die "docker compose rejected $dir/compose.yaml with this .env"
 
 cat <<EOF
@@ -153,4 +175,5 @@ Next, as root in $dir (see the install guide):
   docker compose run --rm ops backup          # upgrades only: a backup first
   docker compose run --rm ops init            # create or migrate the database
   docker compose up -d                        # start, or restart on new images
+${f2b_note}
 EOF

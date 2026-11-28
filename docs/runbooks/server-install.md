@@ -12,7 +12,7 @@ publishes three images and a small **release bundle**:
 | `dtrack-postgres` | `ghcr.io/<owner>/dtrack-postgres:X.Y.Z` | The database |
 | `dtrack-ui` | `ghcr.io/<owner>/dtrack-ui:X.Y.Z` | The web app (reads its settings at start) |
 | `dtrack-ops` | `ghcr.io/<owner>/dtrack-ops:X.Y.Z` | Every database task: create, migrate, backup, restore, signing keys, power user |
-| `dtrack-server-X.Y.Z.tar.gz` + `.sha256` | The release's page on GitHub | `compose.yaml` with those images pinned, the `.env` template, the cron file and `install.sh` |
+| `dtrack-server-X.Y.Z.tar.gz` + `.sha256` | The release's page on GitHub | `compose.yaml` with those images pinned, the `.env` template, the cron and logrotate files, a fail2ban filter and jail, and `install.sh` |
 
 `install.sh` only places files. You run every command that starts, changes
 or migrates anything yourself. CI never connects to the server: you decide
@@ -52,13 +52,25 @@ Internet ──80/443──▶ Traefik ──▶ react-admin (UI)        https:/
   port 80. No wildcard, no DNS provider, no second hostname, no Traefik
   dashboard.
 - Every container logs to `json-file` with rotation (10 MB × 5 files), so logs
-  can't fill the disk.
+  can't fill the disk. Traefik's access log goes to `APP_DIR/logs/access.log`
+  instead, rotated daily by logrotate.
+- The public edge is hardened, because any new HTTPS site is found and probed
+  by scanners within minutes (they read the certificate transparency logs).
+  Traefik adds HSTS, `nosniff`, `X-Frame-Options` and `Referrer-Policy` to
+  every response (the UI sets its own Content-Security-Policy), limits each
+  client address to 20 requests a second (bursts of 50), and refuses with 400
+  any header name that aliases another (`X_Auth_User`) and encoded slashes,
+  NULs and the like in the path. The UI answers 404 for a missing file
+  (`/.env`, `/wp-login.php`) instead of the app, and a fail2ban jail blocks an
+  address that collects 20 such refusals in 10 minutes for an hour.
 - Cron on the server takes a nightly database backup (kept 7 days, readable
   by a backup group) and refreshes Microsoft's signing keys every 6 hours.
 - On disk, the install directory (`APP_DIR`) holds only `compose.yaml`,
-  `VERSION`, `.env` (600) and `acme/acme.json` (600). Microsoft's signing keys
-  and the database live in Docker volumes. Backups go to `BACKUP_DIR`; the
-  only other file is `/etc/cron.d/dtrack`.
+  `VERSION`, `.env` (600), `acme/acme.json` (600) and `logs/access.log`.
+  Microsoft's signing keys and the database live in Docker volumes. Backups
+  go to `BACKUP_DIR`; the only other files are `/etc/cron.d/dtrack`,
+  `/etc/logrotate.d/dtrack` and the fail2ban filter and jail
+  (`/etc/fail2ban/{filter.d,jail.d}/dtrack-traefik.conf`).
 
 ## Requirements
 
@@ -355,8 +367,11 @@ On a first install it creates `APP_DIR` (750), writes `.env` (600) from the
 template with your values and three generated database passwords, creates
 `acme/acme.json` (600), creates `BACKUP_GROUP` if missing and `BACKUP_DIR`
 (750, that group), installs `compose.yaml` and `VERSION`, and writes
-`/etc/cron.d/dtrack` with your `APP_DIR`. Any value not exported above is
-asked for. It refuses a tenant ID that isn't a GUID. It starts nothing.
+`/etc/cron.d/dtrack` with your `APP_DIR`. It also creates
+`logs/access.log` for Traefik, installs `/etc/logrotate.d/dtrack`, and, since
+fail2ban is installed, the `dtrack-traefik` filter and jail (loaded in stage
+9). Any value not exported above is asked for. It refuses a tenant ID that
+isn't a GUID. It starts nothing.
 
 **Check:**
 
@@ -367,17 +382,19 @@ grep -E '^[A-Z_]+=$' .env || echo "no empty values"
 grep -E '^(HOST|ACME_EMAIL|AZURE_|BACKUP_)' .env
 stat -c '%a %U:%G %n' .env acme acme/acme.json "$BACKUP_DIR"
 cat /etc/cron.d/dtrack
+ls -l /etc/logrotate.d/dtrack /etc/fail2ban/filter.d/dtrack-traefik.conf /etc/fail2ban/jail.d/dtrack-traefik.conf
 docker compose config --quiet && echo "compose config OK"
 ```
 
-- [ ] `APP_DIR` holds `compose.yaml`, `VERSION`, `.env` and `acme/`, nothing
-      else.
+- [ ] `APP_DIR` holds `compose.yaml`, `VERSION`, `.env`, `acme/` and `logs/`,
+      nothing else.
 - [ ] `no empty values`, and the printed lines show your values
       (`BACKUP_GID` is the backup group's numeric ID).
 - [ ] Modes: `.env` 600, `acme` 700, `acme/acme.json` 600, `BACKUP_DIR` 750
       owned by `root:BACKUP_GROUP`.
 - [ ] The cron file runs `docker compose run --rm -T ops backup` and
       `ops rotate-keys` from your `APP_DIR`.
+- [ ] The logrotate file and both fail2ban files exist.
 - [ ] `compose config OK`.
 
 Keep a copy of `.env` somewhere safe off the server (a password manager).
@@ -463,6 +480,9 @@ sleep 30
 docker compose logs traefik | grep -iE 'acme|certificate|error' | tail -5
 ```
 
+`docker compose logs traefik` shows Traefik's own messages only; requests
+are in `logs/access.log`.
+
 ## Stage 9: check TLS, routing and exposure
 
 From the server:
@@ -477,6 +497,22 @@ curl -sS -o /dev/null -w 'ui    %{http_code}\n' --resolve "$HOST:443:127.0.0.1" 
 curl -sS -o /dev/null -w 'api   %{http_code}\n' --resolve "$HOST:443:127.0.0.1" "https://$HOST/api/"
 curl -sS -o /dev/null -w 'docs  %{http_code}\n' --resolve "$HOST:443:127.0.0.1" "https://$HOST/swagger/"
 curl -sS --resolve "$HOST:443:127.0.0.1" "https://$HOST/config.js"
+```
+
+The hardening (scanner probes get 404, refused requests get 400, the security
+headers are there) and the fail2ban jail:
+
+```sh
+for p in /.env /.git/HEAD /wp-login.php; do
+  curl -sS -o /dev/null -w "probe %{http_code} $p\n" --resolve "$HOST:443:127.0.0.1" "https://$HOST$p"
+done
+curl -sS -o /dev/null -w 'alias %{http_code}\n' -H 'X_Auth_User: x' --resolve "$HOST:443:127.0.0.1" "https://$HOST/"
+curl -sS -D - -o /dev/null --resolve "$HOST:443:127.0.0.1" "https://$HOST/" \
+  | grep -iE '^(strict-transport|x-frame|x-content-type|referrer-policy|content-security)'
+tail -3 logs/access.log
+fail2ban-client reload
+fail2ban-client status dtrack-traefik
+iptables -S DOCKER-USER | grep f2b
 ```
 
 And from your own computer: open `https://HOST/` and check the padlock.
@@ -495,6 +531,17 @@ And from your own computer: open `https://HOST/` and check the padlock.
       `docs` all `200`.
 - [ ] `config.js` shows your client ID, `https://login.microsoftonline.com/<tenant GUID>`
       and `https://HOST` URLs.
+- [ ] Every `probe` is `404` and `alias` is `400`; the five headers are
+      listed; `access.log` shows those requests.
+- [ ] The jail is running (`Currently failed`/`Currently banned` counters,
+      file list showing `APP_DIR/logs/access.log`) and `DOCKER-USER` has a
+      `-j f2b-dtrack-traefik` rule. Bans go in `DOCKER-USER` because traffic
+      to Docker's published ports never reaches the `INPUT` chain that ufw
+      and fail2ban's default action use. If Docker restarts, stage 2's rules
+      flush the chain; fail2ban puts its rule back on its next ban.
+- [ ] Optional: keep your office's address from ever being banned with
+      `ignoreip = <address>` under `[DEFAULT]` in `/etc/fail2ban/jail.local`,
+      then `fail2ban-client reload`.
 
 ## Stage 10: sign in with the test users
 
@@ -697,12 +744,13 @@ docker compose --profile tools pull
 docker compose run --rm ops backup               # a fresh backup before migrating
 docker compose run --rm ops init                 # applies pending migrations (no-op if none)
 docker compose up -d
+fail2ban-client reload                           # picks up the jail if it changed
 docker image prune -f                            # remove the previous images
 ```
 
 `install.sh` replaces `compose.yaml` (keeping the old one as
-`compose.yaml.previous`), `VERSION` and the cron file, and never changes
-existing `.env` values. If the release adds settings, it appends them with
+`compose.yaml.previous`), `VERSION`, the cron and logrotate files and the
+fail2ban filter and jail, and never changes existing `.env` values. If the release adds settings, it appends them with
 their defaults and lists them: review those before continuing.
 
 Migrations run while the old API keeps serving, and each runs in a
@@ -713,6 +761,13 @@ react-admin` before `ops init`.
 
 **Check:** `cat VERSION` shows the new release, `ops status` shows
 `Pending: 0`, and stage 9's checks pass.
+
+The first update to a release with the edge hardening (Traefik 3.8, security
+headers, rate limit, real 404s, fail2ban jail) needs nothing beyond the steps
+above: `install.sh` creates `logs/access.log` and installs the logrotate file
+and the fail2ban jail, `docker compose up -d` recreates Traefik and the UI,
+and `fail2ban-client reload` starts the jail. Then run stage 9's hardening
+check.
 
 # Day-to-day operations
 
@@ -729,6 +784,9 @@ Everything is run as root from `APP_DIR`.
 | Backup now | `docker compose run --rm ops backup` |
 | Refresh signing keys | `docker compose run --rm ops rotate-keys` |
 | Backup and key job logs | `journalctl -t dtrack-backup`, `journalctl -t dtrack-keys` |
+| Requests (Traefik access log) | `tail -f logs/access.log` |
+| Banned addresses | `fail2ban-client status dtrack-traefik` |
+| Unban an address | `fail2ban-client set dtrack-traefik unbanip <address>` |
 | Installed release | `cat VERSION` |
 | Disk | `df -h /`, `docker system df`, `du -sh "$BACKUP_DIR"` |
 | Certificate expiry | `echo \| openssl s_client -connect 127.0.0.1:443 -servername HOST 2>/dev/null \| openssl x509 -noout -enddate` (Traefik renews 30 days before) |
@@ -742,6 +800,9 @@ What's on the server:
 | `APP_DIR/acme/acme.json` | Let's Encrypt account key and certificate | 600 |
 | `APP_DIR/VERSION` | Installed release | 644 |
 | `/etc/cron.d/dtrack` | Backup and key rotation schedule | 644 |
+| `APP_DIR/logs/access.log` | Traefik's access log, read by fail2ban (14 days kept) | 640 |
+| `/etc/logrotate.d/dtrack` | Rotates the access log daily (or past 50 MB) | 644 |
+| `/etc/fail2ban/filter.d/dtrack-traefik.conf`, `/etc/fail2ban/jail.d/dtrack-traefik.conf` | Bans addresses that collect 20 refusals (400/404/405) in 10 minutes, for an hour | 644 |
 | `BACKUP_DIR` | Nightly backups, 7 days | 750 / 640 |
 | Docker volume `dtrack_postgres_data` | The database | |
 | Docker volume `dtrack_keys` | Microsoft's public signing keys (refreshed by cron) | 600 |
@@ -779,4 +840,7 @@ a read-only token.
 | Sign-in errors starting `AADSTS` | See [new-tenant.md troubleshooting](new-tenant.md#troubleshooting). `AADSTS50011` means `https://HOST/auth-callback` isn't on the app registration. |
 | Sign-in works but the user is never created | Onboarding couldn't reach Microsoft from inside Postgres (stage 6's check), often stage 2's rules or the outbound firewall. `docker compose logs postgres \| grep -i onboard`. |
 | API answers `JWSError` / `JWT invalid` | The keys volume doesn't hold the current tenant's keys: `docker compose run --rm ops rotate-keys`. |
+| Someone can't reach the site at all (connection refused or timing out) while others can | Their address may be banned: `fail2ban-client status dtrack-traefik`, then `fail2ban-client set dtrack-traefik unbanip <address>`. If it keeps happening for one office, add its address to `ignoreip` (stage 9). |
+| `429 Too Many Requests` | One address sent more than 20 requests a second for a while. Everyone behind one NAT address shares that allowance; raise `average`/`burst` under `rate-limit` in `compose.yaml` if a large office hits it. If the server has IPv6 but Docker doesn't, Traefik sees every IPv6 visitor as Docker's gateway address, so they all share one allowance (and fail2ban never bans them). |
+| `400 Bad Request` from Traefik | The request had a header name containing `_` or `.`, or an encoded `/`, `\`, NUL, `;`, `%`, `?` or `#` in its path. Browsers don't send those; an unusual proxy or script might. |
 | Disk filling | `docker system df` (old images: `docker image prune -f`), `du -sh "$BACKUP_DIR"`, `journalctl --disk-usage`. Container logs are capped at 50 MB each. |
