@@ -1,16 +1,19 @@
 # Test case catalog
 
-Every automated test references a test case id from this catalog (enforced in
-CI by [tests/check-test-case-ids.sh](../tests/check-test-case-ids.sh)). The
-catalog is the natural-language source of truth for *what the system promises*;
-the automated suites are its executable expression. It intentionally lives
+Every automated test references a test case id from this catalog, and every
+id here is cited by at least one requirement in the
+[specification](../spec/README.md) (both enforced in CI by
+[tests/check-test-case-ids.sh](../../tests/check-test-case-ids.sh)). The spec
+says *what* the system promises; this catalog says *how each promise is
+checked*, in plain language; the automated suites are its executable form. It intentionally lives
 in-repo as markdown — reviewable in PRs, greppable, zero extra infrastructure —
 rather than in an external test-management system (see
 [testing.md](testing.md) for that trade-off).
 
 **Id scheme**: `TC-<AREA>-<NNN>`. Within an area, `0xx` are database-level
-cases (pgTAP), `1xx`+ are HTTP/API-level cases, and `TC-E2E-*` are browser
-journeys. A journey may be implemented as several serial specs
+cases (pgTAP), `1xx`+ are HTTP/API-level cases, `TC-E2E-*` are browser
+journeys, `TC-UI-*` UI unit tests and `TC-OPS-*` operations checks (manual,
+the ops suite, or the bundle workflow). Ids are never reused. A journey may be implemented as several serial specs
 (`TC-E2E-010a…e`).
 
 **Status values**
@@ -205,7 +208,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-050 | Non-standard usernames (serial specs a–b): the employee form warns that the username is not `FirstName.LastName` but still saves; such an account can be created and promoted to power | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
-| TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
+| TC-E2E-070 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
 | TC-E2E-060 | A power user uploads a favicon on the Settings page, the UI serves it at `/favicon.png`, and Restore default brings back the built-in one | automated |
 | TC-E2E-061 | Fetching `/favicon.png` anonymously, opening Settings and uploading a favicon as the power user log no `WARNING` or `permission denied` lines in the postgres log (anonymous requests run `pre.request()` as `anon`) | automated |
 | TC-E2E-062 | After an upload, the tab icon is the uploaded favicon after a reload and in a new tab, even in a browser that cached the built-in one earlier | automated |
@@ -223,4 +226,14 @@ rely on; they must keep working across PostgREST upgrades.
 
 | Id | Test case | Status |
 | --- | --- | --- |
-| TC-OPS-001 | A production backup restores onto a fresh instance and the app works against it | manual — [runbook](runbooks/backup-restore.md); exercised continuously by the backup workflow's test-restore job |
+| TC-OPS-001 | A production backup restores onto a fresh instance and the app works against it | manual — [backup-restore.md](../operations/backup-restore.md) section 2; the automated round trip is TC-OPS-002 to TC-OPS-006 |
+| TC-OPS-002 | `ops backup` writes one `dtrack-<UTC>.tar` (mode 640) holding the data dump and the audit log | automated (ops suite) |
+| TC-OPS-003 | `ops restore` refuses a database that already has users | automated (ops suite) |
+| TC-OPS-004 | Wipe, `ops init`, `ops restore`: the same users, their roles recreated, and the audit history kept | automated (ops suite) |
+| TC-OPS-005 | `ops power-user` grants power after a restore | automated (ops suite) |
+| TC-OPS-006 | `ops rotate-keys` writes the tenant's keys (mode 600, PostgREST's uid), and a second run reports them unchanged | automated (ops suite) |
+| TC-OPS-007 | The release bundle verifies, and `install.sh` creates `.env`, `acme.json`, the backup directory and the cron file with the right modes | automated (bundle workflow) |
+| TC-OPS-008 | Re-running `install.sh` (an upgrade) leaves `.env` untouched and replaces the cron file, with GNU and Rust coreutils | automated (bundle workflow) |
+| TC-OPS-009 | `install.sh` refuses a `.env` with an empty or missing required value, the template's `HOST`, or a tenant domain instead of a GUID | automated (bundle workflow) |
+| TC-OPS-010 | On the installed stack: `ops init` (fetching the keys), `ops status`, `ops power-user`, `ops backup` (mode 640, backup group) | automated (bundle workflow) |
+| TC-OPS-011 | On the installed stack: `ops rotate-keys` with changed keys tells PostgREST to reload, and it does | automated (bundle workflow) |

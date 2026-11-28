@@ -3,7 +3,7 @@
 # bypasses row-level security and can change everything. Use it sparingly —
 # normally once, for the first administrator of a new tenant, who then
 # manages everyone else from the Employees screen
-# (docs/runbooks/new-tenant.md). Idempotent. A thin wrapper around
+# (docs/operations/entra-id.md). Idempotent. A thin wrapper around
 # `dtrack-ops power-user`; servers run that directly.
 #
 #   ./power-user.sh someone@example.com

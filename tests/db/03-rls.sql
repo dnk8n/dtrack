@@ -1,6 +1,6 @@
 -- Row-level security: who can see and write what.
 -- Runs as superuser and impersonates personas with SET ROLE, exactly as
--- PostgREST does after validating a JWT. Test case ids: docs/test-cases.md
+-- PostgREST does after validating a JWT. Test case ids: docs/development/test-cases.md
 BEGIN;
 
 SELECT plan(19);

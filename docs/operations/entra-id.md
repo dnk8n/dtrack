@@ -1,18 +1,18 @@
-# New Azure tenant runbook
+# Entra ID sign-in
 
 How to set up a Microsoft Entra ID (Azure AD) tenant for DTrack from nothing,
 prove it works on your own machine with real Microsoft sign-in (`make dev`),
 and then repeat it on a server. It also covers switching an existing
 deployment from a test tenant to the real one.
 
-Read [development.md](../development.md) first if you have never run DTrack
-locally: this runbook assumes `make setup` already works for you in demo mode.
+Read [local-development.md](../development/local-development.md) first if you have never run DTrack
+locally: this guide assumes `make setup` already works for you in demo mode.
 
 ## What DTrack needs from Entra ID
 
 Only three values in `.env` are tenant-specific. Nothing else in the code or
 schema names a tenant or an email domain (see
-[architecture.md](../architecture.md)):
+[architecture.md](../development/architecture.md)):
 
 | `.env` variable | What it is | Where to find it |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ day-to-day work as ordinary users.
 
 ## 4. Verify locally (`make dev`)
 
-Host prerequisites are in [development.md](../development.md).
+Host prerequisites are in [development.md](../development/local-development.md).
 
 ```sh
 # 1. Set AZURE_TENANT_ID, AZURE_CLIENT_ID, POSTGRES_USER_APP_POWER
@@ -181,36 +181,23 @@ Demo mode ignores `keys/jwt-secret`, so the JWKS file can stay.
 
 ## 5. Repeat on a server
 
-Repeat sections 2 to 4 with the server's values: the server's `HOST`
-redirect URI must be on the app registration, and the server's `.env` holds
-`AZURE_TENANT_ID` and `AZURE_CLIENT_ID`. Create the first power user once,
-after the database is initialised (single-server:
-`docker compose run --rm ops power-user <UPN>`; Terraform/Ansible:
-`./power-user.sh <UPN>`), and skip it when you restore a backup instead. The
-single-server walkthrough is [server-install.md](server-install.md). Things
-specific to a server:
+Repeat sections 2 to 4 with the server's values, following
+[server-install.md](server-install.md), which has the exact commands:
 
-- With Terraform + Ansible, set them per environment in `terraform.tfvars`
-  (`azure_tenant_id`, `azure_client_id`, `postgres_user_app_power`); the
-  playbook writes them into the server's `.env`. On a hand-built server, edit
-  `.env` directly (see [server-install.md](server-install.md)).
-- Only the `prod` compose override signs in through Entra ID. The Terraform
-  `staging` environment uses `staging-demo`, which has the demo login and
-  ignores these values.
-
-- With the single-server stack, the published UI image reads the tenant ID,
-  client ID and `HOST` from the container environment at start, so changing
-  them only needs `docker compose up -d`. The Terraform/Ansible stack still
-  bakes them in at **build** time, so there the `react-admin` image must be
-  rebuilt.
-- Key rotation reloads PostgREST itself when the keys change, and must be
-  scheduled so the keys follow Microsoft's key rotation. The single-server
-  cron file runs `ops rotate-keys` every 6 hours; Terraform/Ansible servers
-  use `./rotate-keys.sh`.
+- The server's `https://<HOST>/auth-callback` must be on the app registration
+  as a **Single-page application** redirect URI.
+- The server's `.env` holds `AZURE_TENANT_ID` (the GUID) and
+  `AZURE_CLIENT_ID`. The published UI image reads them, and `HOST`, from the
+  container environment at start, so changing them needs only
+  `docker compose up -d`, never a rebuild.
+- Create the first power user once, after the database is initialised:
+  `docker compose run --rm ops power-user <UPN>`. Skip it if you are about to
+  restore a backup.
+- The signing keys live in the `keys` volume. `ops init` fetches them the
+  first time and the cron file runs `ops rotate-keys` every 6 hours, which
+  tells PostgREST to reload when they change.
 - The server must allow outbound HTTPS to `login.microsoftonline.com` for the
   key download and for onboarding (from inside the Postgres container).
-- Don't use the Ansible `deploy` play on a database you need: it wipes the
-  database (BUG-001, see [deployment.md](../deployment.md)).
 
 ## 6. Switch an existing deployment to another tenant
 
@@ -220,18 +207,13 @@ organisation's real one.
 1. Register the app in the new tenant (section 2) with the server's redirect
    URI.
 2. Set `AZURE_TENANT_ID` and `AZURE_CLIENT_ID` in the server's `.env`, then
-   refresh the keys and recreate the UI and API. Single-server stack:
    `docker compose run --rm ops rotate-keys` and
    `docker compose up -d react-admin postgrest` (see
    [server-install.md stage 13](server-install.md#stage-13-real-tenant-credentials)).
-   Terraform/Ansible stack: `./rotate-keys.sh` and
-   `docker compose up -d --build --force-recreate react-admin postgrest`,
-   since its UI image bakes the IDs in.
 3. **Existing data.** Users are Postgres roles named after their UPN in the
    tenant they signed in with. Users from the new tenant have different UPNs
-   and onboard as new, empty `basic` users. Create and promote the new power
-   user with `ops power-user first.last@<new-domain>` (single-server) or
-   `./power-user.sh first.last@<new-domain>`.
+   and onboard as new, empty `basic` users. Create the new administrator with
+   `docker compose run --rm ops power-user first.last@<new-domain>`.
 
    If you restore a production backup instead, the backup's users and roles
    come with it (see [backup-restore.md](backup-restore.md)).
@@ -249,4 +231,4 @@ organisation's real one.
 | Sign-in works but the app offers to log out, and the user never appears | Onboarding failed. Check `docker compose logs postgres` for errors from `api.onboard` or `auth.decode_id_token` (no outbound HTTPS, wrong `AZURE_CLIENT_ID`, or tenant domain instead of GUID). Builds before the #70 fix fail here with `relation "users" does not exist`. |
 | Power user signs in but has no power | The email given to `power-user.sh` (locally: `POSTGRES_USER_APP_POWER`) didn't match the UPN exactly (case). Run `./power-user.sh <exact UPN>`. |
 | A user appears twice on the Employees screen, once with their projects and once empty | Someone created the employee before their first sign-in with a username whose case differs from the UPN (`lena.lead` for `Lena.Lead@…`). Sign-in onboarded the UPN as a separate user. Known gap (#83). Give the user who signed in (the UPN's case) the projects and teams, then delete the other one. |
-| API returns `JWSError`/`JWT invalid` | `keys/jwt-secret` doesn't hold this tenant's keys. Run `./rotate-keys.sh` and recreate postgrest. |
+| API returns `JWSError`/`JWT invalid` | The keys don't belong to this tenant. Server: `docker compose run --rm ops rotate-keys`. Locally: `./rotate-keys.sh` (#101), then `docker compose up -d --force-recreate postgrest`. |

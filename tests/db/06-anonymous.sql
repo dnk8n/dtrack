@@ -3,7 +3,7 @@
 -- pre.request first), and the site is public, so anything granted here is
 -- granted to the internet. Only onboarding may be reachable: a new user posts
 -- their Microsoft ID token to api.onboard, which validates it itself
--- (SECURITY DEFINER). Test case ids: docs/test-cases.md
+-- (SECURITY DEFINER). Test case ids: docs/development/test-cases.md
 BEGIN;
 
 SELECT plan(7);

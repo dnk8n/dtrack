@@ -1,5 +1,10 @@
 # Architecture
 
+How this implementation meets the [specification](../spec/README.md). The
+spec says *what* DTrack must do; this page says *how* the code here does it.
+When they disagree, the spec wins and the difference is an issue
+([deviations](../spec/deviations.md)).
+
 DTrack is a SQL-first application. All business logic, data validation and
 authorization live in PostgreSQL; PostgREST turns the database's `api` schema
 into a REST API; a react-admin SPA consumes it. There is no hand-written
@@ -20,13 +25,13 @@ application server.
 
 | Service | Image | Pinned | Latest (Nov 2026) | Notes |
 | --- | --- | --- | --- | --- |
-| `postgres` | custom, from `postgres:15` | PG 15 | PG 18 (15 supported until Nov 2027) | Adds cyanaudit 2.2.3 (compiled from a vendored, checksum-verified copy of upstream commit 806f6c5, see [vendor/README.md](../config/dockerfiles/postgres/vendor/README.md)), plpython3u + `guardpost` (JWT validation), perl deps for cyanaudit tools. [Dockerfile](../config/dockerfiles/postgres/Dockerfile) |
+| `postgres` | custom, from `postgres:15` | PG 15 | PG 18 (15 supported until Nov 2027) | Adds cyanaudit 2.2.3 (compiled from a vendored, checksum-verified copy of upstream commit 806f6c5, see [vendor/README.md](../../config/dockerfiles/postgres/vendor/README.md)), plpython3u + `guardpost` (JWT validation), perl deps for cyanaudit tools. [Dockerfile](../../config/dockerfiles/postgres/Dockerfile) |
 | `postgrest` | `postgrest/postgrest` | v16.6 | current (Nov 2026) | Serves schema `api`, anon role `anon`, pre-request `pre.request` |
-| `react-admin` | custom, node 26 (LTS) build → nginx | react-admin 5.15, React 19, MUI 9, Vite 8, TS 6.0 | current (Nov 2026); TS 7 waits on typescript-eslint support | Built with `VITE_*` build args; served as static SPA. [Dockerfile](../config/dockerfiles/react-admin/Dockerfile) |
+| `react-admin` | custom, node 26 (LTS) build → nginx | react-admin 5.15, React 19, MUI 9, Vite 8, TS 6.0 | current (Nov 2026); TS 7 waits on typescript-eslint support | Built with `VITE_*` build args; served as static SPA. [Dockerfile](../../config/dockerfiles/react-admin/Dockerfile) |
 | `swagger` | `swaggerapi/swagger-ui` | v5.36.0 | current (Nov 2026) | Reads PostgREST's OpenAPI output |
 
-Version pins are part of the `mvp-baseline` line in the sand; upgrades are
-deliberate future work, not drive-by changes.
+Versions are pinned on purpose: an upgrade is its own pull request with its
+own test run, never a drive-by change.
 
 ## Database layout
 
@@ -110,7 +115,7 @@ anon < basic < pm ─┐
   `revoke_power`) — executable only by `power` (except `create_user`-via-
   `api.onboard`, see below).
 
-**Row-level security** (see [014.schema.policies.sql](../dtrack/db/migrations/20261127000000_baseline.sql), section `014.schema.policies.sql`)
+**Row-level security** (see [014.schema.policies.sql](../../dtrack/db/migrations/20261127000000_baseline.sql), section `014.schema.policies.sql`)
 enforces, roughly:
 
 - `time_trackings`: you see/write your own rows, plus rows of members you lead.
@@ -129,7 +134,7 @@ enforces, roughly:
 
 1. SPA sends a request with `Authorization: Bearer <JWT>`.
 2. PostgREST validates the JWT (`PGRST_JWT_SECRET`; in production a JWKS file
-   fetched from Azure by `rotate-keys.sh`, in demo mode a shared HS256 secret).
+   fetched from Entra ID by `ops rotate-keys`, in demo mode a shared HS256 secret).
 3. PostgREST executes `SET LOCAL ROLE <preferred_username>` and calls
    `pre.request()`, which stores the user's id in `cyanaudit.uid` so audit rows
    are attributed.
@@ -161,12 +166,12 @@ expose transaction history. Backups dump cyanaudit separately
 
 ## Database bootstrap and migrations
 
-`dtrack-ops init` ([dtrack/ops/dtrack-ops](../dtrack/ops/dtrack-ops)) brings
+`dtrack-ops init` ([dtrack/ops/dtrack-ops](../../dtrack/ops/dtrack-ops)) brings
 the database up to date and is safe to run at any time. It runs from the
 `dtrack-ops` image (the production postgres image plus dbmate, `dtrack/db`
 and the command; `config/dockerfiles/postgres/Dockerfile`, target `ops`):
 servers run the published image (`docker compose run --rm ops init`), and
-locally [initdb.sh](../initdb.sh) runs the same command from an image built
+locally [initdb.sh](../../initdb.sh) runs the same command from an image built
 from the checkout, so development, CI and servers share one path. Nothing in the SQL is templated: the role and database names are
 fixed (`authenticator`, `admin`, `dtrack`), and the only secrets are passed
 to psql as variables.
@@ -190,28 +195,28 @@ ops image, connecting as `admin`, so
 everything they create is owned by `admin` exactly as before. dbmate records
 applied versions in `dbmate.schema_migrations` and runs each migration in a
 transaction. Migrations are forward-only: never edit one that has been
-merged; write a new one (see [development.md](development.md#database-changes)).
+merged; write a new one (see [development.md](local-development.md#database-changes)).
 Anything that needs the superuser (a new untrusted-language function, a
 change to the `auth.*` role-management functions) cannot run as a migration
 and has to be done by hand on each server, so keep it rare.
 
 `init` never creates a power user, so a restored database never collides
-with one. `dtrack-ops power-user` ([power-user.sh](../power-user.sh) locally)
+with one. `dtrack-ops power-user` ([power-user.sh](../../power-user.sh) locally)
 does that explicitly, once per new tenant. Backups (`dtrack-ops backup`) leave
 out the `dbmate` schema; `dtrack-ops restore` loads data into a database that
 `init` has already migrated (see
-[runbooks/backup-restore.md](runbooks/backup-restore.md)).
+[backup-restore.md](../operations/backup-restore.md)).
 
 ## Front end
 
 `dtrack/ui` is a Vite + TypeScript react-admin app. One `<Resource>` per api
-view ([App.tsx](../dtrack/ui/src/App.tsx)); CRUD screens live in
+view ([App.tsx](../../dtrack/ui/src/App.tsx)); CRUD screens live in
 `src/sections/`; the dashboard renders D3 sunburst and calendar charts from
 `api.timetracking_summary` / `api.duration_calendar`.
 
 Two wiring modes, switched at build time by the Vite mode (`BUILD_MODE` build
 arg in the Dockerfile, `--mode demo` for local Vite). Demo mode loads
-[.env.demo](../dtrack/ui/.env.demo), which sets `VITE_ENVIRONMENT=DEMO`;
+[.env.demo](../../dtrack/ui/.env.demo), which sets `VITE_ENVIRONMENT=DEMO`;
 production builds never read that file:
 
 - **Production/dev**: MSAL (`ra-auth-msal`) against Azure AD; data provider
@@ -219,7 +224,7 @@ production builds never read that file:
 - **Demo**: a local login form signs an HS256 JWT in the browser
   (`jsrsasign`) with `VITE_JWT_SECRET` from `.env.demo` — the same public,
   demo-only secret PostgREST is given in
-  [demo.yaml](../config/docker-compose.overrides/demo.yaml). Any existing
+  [demo.yaml](../../config/docker-compose.overrides/demo.yaml). Any existing
   user's email can be impersonated. Never deploy this mode.
 
 The UI's permission checks (e.g. hiding the Employee column for non-leads)
@@ -240,31 +245,33 @@ are excluded from the audit log; who changed it, and when, is still recorded.
 - `GET /rpc/favicon` is executable by `anon`, because browsers fetch favicons
   without credentials. It returns the image with its Content-Type (a PostgREST
   `"*/*"` media type handler) or 404 when none is set.
-- The UI's nginx ([nginx.conf](../dtrack/ui/nginx.conf)) answers
+- The UI's nginx ([nginx.conf](../../dtrack/ui/nginx.conf)) answers
   `/favicon.png` by proxying to `http://postgrest:3000/rpc/favicon` (the
   compose service name, resolved per request through Docker's DNS) and serves
   the built-in file on any error, including the API being down. `index.html`
   and `manifest.json` keep pointing at `/favicon.png`, so nothing else changes
   and no CSP change is needed.
 
-## Infrastructure
+## Deployment
 
-- **Terraform** ([main.tf](../main.tf)): AWS VPC + EC2 per workspace
-  (default = staging, `prod`), Cloudflare DNS, GitHub deploy keys. State in S3
-  (`backend.tfconf`).
-- **Ansible** ([config/ansible/base.playbook.yml](../config/ansible/base.playbook.yml)):
-  system updates, Docker, clone repo, render `.env` and
-  `docker-compose.override.yaml` (Traefik + TLS via the `staging`/`prod`
-  overrides), start stack.
-- **GitHub Actions** (deployed-instance operations, not CI):
-  [backup.yml](../.github/workflows/backup.yml) — bi-hourly backup with tiered
-  retention + automatic test-restore; [rotate-keys.yml](../.github/workflows/rotate-keys.yml)
-  — refreshes the Azure JWKS used as PostgREST's JWT secret.
+One supported way: a single server running the release bundle
+([deploy/server/](../../deploy/server/)), which pulls the images CI publishes
+and runs every database task (init, migrations, backups, key rotation,
+restore, power user) through the `dtrack-ops` image, scheduled by cron.
+Traefik is the only container with published ports. Details for operators:
+[operations guide](../operations/README.md); the contract:
+[spec chapter 8](../spec/08-operations.md); how releases are cut:
+[releasing.md](releasing.md).
+
+Locally, `docker-compose.yaml` plus the overrides in
+`config/docker-compose.overrides/` (`dev`, `demo`, `test`) build the same
+images from the checkout ([local-development.md](local-development.md)).
 
 ## Trust boundaries worth knowing about
 
-These flow from the design and are useful context when writing tests
-(they are *not* an invitation to change application code right now):
+These flow from the design and are useful context when writing tests. The
+spec states the intended behaviour; known gaps are in
+[deviations.md](../spec/deviations.md).
 
 - No tenant email domain is configured anywhere. `auth.del_user` only drops
   roles that belong to an application user (a row in `auth.users`), and

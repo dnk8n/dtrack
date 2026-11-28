@@ -1,6 +1,6 @@
 -- Schema sanity: the objects the API and UI depend on exist and are guarded.
 -- Deliberately loose (existence + security posture), so the schema can grow
--- without breaking these tests. Test case ids: docs/test-cases.md
+-- without breaking these tests. Test case ids: docs/development/test-cases.md
 BEGIN;
 
 SELECT plan(38);

@@ -1,13 +1,13 @@
 # Bringing a new installation into use
 
 What to do after a fresh installation, once sign-in works (see
-[new-tenant.md](new-tenant.md)): who does what, in which order, and what
+[new-tenant.md](entra-id.md)): who does what, in which order, and what
 only the power user can do. The same steps apply locally in `make dev` mode.
 
 ## Roles in practice
 
 Every user is a Postgres role, and what they can see and do is enforced by
-the database (details in [architecture.md](../architecture.md#identity-roles-and-authorization)):
+the database (details in [architecture.md](../development/architecture.md#identity-roles-and-authorization)):
 
 | Role | How someone gets it | What it is for |
 | --- | --- | --- |
@@ -74,7 +74,8 @@ up from scratch:
   is correct (#72).
 - Saving a team that has only its lead, with an empty member list, fails
   with a duplicate-key error (#73).
-- The deploy play wipes the database (BUG-001, see
-  [deployment.md](../deployment.md)).
-- The continuous restore test puts production data on the staging host,
-  which uses the demo login (BUG-002, #6).
+- A lead can only pick people who are already in their teams or projects,
+  so power places each newcomer once (#74).
+
+Every known gap between intended and actual behaviour is listed in
+[the spec's deviations](../spec/deviations.md).

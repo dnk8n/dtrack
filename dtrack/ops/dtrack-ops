@@ -249,7 +249,7 @@ cmd_restore() {
     # Only into an empty database: restoring over data would mix the two.
     local users
     users="$(psql_superuser dtrack --tuples-only --no-align -c 'SELECT count(*) FROM auth.users')"
-    [[ "$users" == 0 ]] || die "the database already has $users users. Restore needs a fresh database (see the restore steps in docs/runbooks/server-install.md)."
+    [[ "$users" == 0 ]] || die "the database already has $users users. Restore needs a fresh database (see the restore steps in docs/operations/server-install.md)."
 
     local work="$src"
     if [[ -f "$src" ]]; then

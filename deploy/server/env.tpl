@@ -1,14 +1,14 @@
 # DTrack server settings, read by compose.yaml in the same directory.
 # install.sh creates this file (mode 600) from the release bundle's copy of
 # this template and fills it in; it never overwrites an existing .env.
-# Setup steps: docs/runbooks/server-install.md.
+# Setup steps: docs/operations/server-install.md.
 
 # Public hostname (DNS A/AAAA record pointing at this server) and the
 # Let's Encrypt account contact.
 HOST=dtrack.example.com
 ACME_EMAIL=ops@example.com
 
-# Microsoft Entra ID (docs/runbooks/new-tenant.md). Tenant ID is the GUID.
+# Microsoft Entra ID (docs/operations/entra-id.md). Tenant ID is the GUID.
 AZURE_TENANT_ID=
 AZURE_CLIENT_ID=
 

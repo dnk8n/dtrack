@@ -42,7 +42,7 @@ describe('projects', () => {
   // KNOWN BUG (kept as expected failure, do not "fix" the test):
   // select_projects_policy on internal.projects lacks FOR SELECT, so as a
   // permissive FOR ALL policy it also authorizes UPDATE for any project
-  // member. See TC-RLS-012 in tests/db/03-rls.sql and docs/testing.md.
+  // member. See TC-RLS-012 in tests/db/03-rls.sql and docs/development/testing.md.
   test.fails(
     'TC-PROJ-105: a non-lead member cannot update the project',
     async () => {

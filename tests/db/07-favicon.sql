@@ -1,5 +1,5 @@
 -- Custom favicon: storage, validation and who may change it.
--- Test case ids: docs/test-cases.md
+-- Test case ids: docs/development/test-cases.md
 BEGIN;
 
 SELECT plan(19);

@@ -9,8 +9,8 @@
 #   3. Every run: apply pending migrations in dtrack/db/migrations/ (dbmate).
 #
 # It never creates a power user: run ./power-user.sh for that (see
-# docs/runbooks/new-tenant.md). Servers don't use this script; they run the
-# published ops image directly (docs/runbooks/server-install.md).
+# docs/operations/entra-id.md). Servers don't use this script; they run the
+# published ops image directly (docs/operations/server-install.md).
 #
 # Pass --force to remove the containers and data volume and start over.
 # Pass --dev-logging (development only, used by `make initdb`) to enable

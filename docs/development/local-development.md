@@ -40,7 +40,7 @@ Demo mode is never for a live server: its signing secret is public, so anyone
 could sign in as anyone. The only acceptable hosted use is a throwaway public
 demo with no real data (e.g. rebuilt from scratch daily).
 
-To use `make dev`, follow [runbooks/new-tenant.md](runbooks/new-tenant.md)
+To use `make dev`, follow [entra-id.md](../operations/entra-id.md)
 (app registration with redirect URI `http://localhost:5174/auth-callback`,
 the three `AZURE_*`/power-user values in `.env`, `./rotate-keys.sh`, then a
 fresh `make initdb`).
@@ -73,7 +73,7 @@ changes nothing. `./initdb.sh --force` recreates everything from scratch
 Use `make initdb` rather than calling `./initdb.sh` directly: the make target
 exports the dev/demo compose file set, so postgres keeps its published port
 and dev mounts, and passes `--dev-logging`, which turns on verbose statement
-logging (`log_statement = 'all'`). Called bare (as the Terraform/Ansible servers do) the
+logging (`log_statement = 'all'`). Called bare, the
 script falls back to default compose file resolution and leaves logging at
 Postgres defaults — statement logging writes sensitive data to the server log
 and is strictly a development convenience.
@@ -93,11 +93,11 @@ demo mode can impersonate any *existing* user.
 
 ## Demo data
 
-[dtrack/dev/fixtures/simulated](../dtrack/dev/fixtures/simulated/README.md)
+[dtrack/dev/fixtures/simulated](../../dtrack/dev/fixtures/simulated/README.md)
 loads three months of realistic data for one lead and one member into a fresh
 local database whose users already exist (in `make dev` mode: they signed in
 once). It acts as each real user and uses the power user only where the
-schema requires it. See [runbooks/first-run.md](runbooks/first-run.md) for
+schema requires it. See [first-run.md](../operations/first-run.md) for
 who may do what.
 
 ## Everyday commands
@@ -111,7 +111,7 @@ docker compose up -d --build react-admin   # rebuild just the UI image
 ```
 
 Handy inspection queries (activity, audit log, durations) live in
-[dtrack/dev/queries/useful.sql](../dtrack/dev/queries/useful.sql).
+[dtrack/dev/queries/useful.sql](../../dtrack/dev/queries/useful.sql).
 
 `make test` runs the full test pyramid — all three suites in parallel, each
 in its own compose project with its own postgres/PostgREST/UI ports,
@@ -147,8 +147,9 @@ Rules:
   superuser does not belong in a migration (see
   [architecture.md](architecture.md#database-bootstrap-and-migrations)).
 
-On servers, `./initdb.sh` applies pending migrations as part of every update
-([deployment.md](deployment.md)).
+On servers, `docker compose run --rm ops init` applies pending migrations as
+part of every update
+([server-install.md](../operations/server-install.md#updating-to-a-new-release)).
 
 ### Calling the API directly
 

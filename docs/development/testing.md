@@ -1,11 +1,11 @@
 # Testing
 
-The current codebase is the MVP and a deliberate stability baseline (git tag
-`mvp-baseline`). The test suite's job is to **pin the behavior of that
-baseline** so consolidation work (docs, CI, tooling, later upgrades) can
-proceed without silent regressions. Tests assert behavior contracts — who can
-see and do what, what the API promises the UI — not incidental details, so
-there is room to grow without rewriting tests.
+The tests are the executable half of the [specification](../spec/README.md):
+every requirement cites the test cases that check it, and every test case in
+the [catalog](test-cases.md) is cited by a requirement. Tests assert
+behaviour contracts (who can see and do what, what the API promises the UI),
+not incidental details, so the implementation can be refactored freely
+underneath them.
 
 ## Policies
 
@@ -20,8 +20,10 @@ there is room to grow without rewriting tests.
    harness reports the test as "unexpectedly passing", which forces removing
    the marker — the test then guards the fix.
 3. **Every automated test cites a `TC-…` id** from
-   [test-cases.md](test-cases.md), the natural-language catalog. CI fails if a
-   test references an undocumented id ([tests/check-test-case-ids.sh](../tests/check-test-case-ids.sh)).
+   [test-cases.md](test-cases.md), the natural-language catalog, and every
+   catalog id is cited by a spec requirement. CI fails on an undocumented id,
+   a duplicate id, or a catalog id the spec doesn't cite (or the reverse)
+   ([tests/check-test-case-ids.sh](../../tests/check-test-case-ids.sh)).
 
 ## The layers
 
@@ -30,10 +32,11 @@ system is the database itself.
 
 | Layer | Tool | Where | What it covers |
 | --- | --- | --- | --- |
-| Database (unit + RLS) | [pgTAP](https://pgtap.org) via `pg_prove` | [tests/db/](../tests/db/) | Schema/role invariants, constraints and triggers, `auth.*` functions, row-level security per persona (`SET ROLE`, exactly what PostgREST does), automatic pm/lead grant/revoke |
-| API (functional) | [Vitest](https://vitest.dev) + [jose](https://github.com/panva/jose) | [tests/api/](../tests/api/) | The PostgREST surface with per-persona HS256 JWTs (demo secret): authentication, CRUD through the `api` views, RLS at HTTP level, error codes, the UI↔API contract (PostgREST query features the react-admin data provider depends on) |
+| Database (unit + RLS) | [pgTAP](https://pgtap.org) via `pg_prove` | [tests/db/](../../tests/db/) | Schema/role invariants, constraints and triggers, `auth.*` functions, row-level security per persona (`SET ROLE`, exactly what PostgREST does), automatic pm/lead grant/revoke |
+| API (functional) | [Vitest](https://vitest.dev) + [jose](https://github.com/panva/jose) | [tests/api/](../../tests/api/) | The PostgREST surface with per-persona HS256 JWTs (demo secret): authentication, CRUD through the `api` views, RLS at HTTP level, error codes, the UI↔API contract (PostgREST query features the react-admin data provider depends on) |
 | UI unit | [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) in jsdom | `dtrack/ui/src/**/*.test.ts(x)` | Component behaviour (the sunburst chart's zoom), plus checks on the production bundle where the dev server hides a difference. `yarn test` in `dtrack/ui`, or `make test-ui`; no stack needed |
-| End-to-end | [Playwright](https://playwright.dev) | [tests/e2e/](../tests/e2e/) | Real browser against the demo-mode UI: login/logout, the core create-AoW→activity→project→log-time journey through the cascading selects, dashboard render, non-standard usernames saving with a warning |
+| End-to-end | [Playwright](https://playwright.dev) | [tests/e2e/](../../tests/e2e/) | Real browser against the demo-mode UI: login/logout, the core create-AoW→activity→project→log-time journey through the cascading selects, dashboard render, non-standard usernames saving with a warning |
+| Operations | Bash + the real `dtrack-ops` commands; the bundle workflow | [tests/run-ops-tests.sh](../../tests/run-ops-tests.sh), [bundle.yml](../../.github/workflows/bundle.yml) | Backup, refused restore over data, wipe + init + restore with the same users, roles and audit history, power after restore, key rotation (TC-OPS-002…006); installing the release bundle as a server would, upgrades, refusing a broken `.env`, init/backup/rotation on the installed stack (TC-OPS-007…011) |
 
 ### Running locally
 
@@ -53,7 +56,7 @@ Notes:
 - **Each suite runs in its own completely isolated environment** — one
   compose project per suite with its own postgres cluster, PostgREST and UI
   on its own host ports, built from the same compose files as dev/demo plus
-  [test.yaml](../config/docker-compose.overrides/test.yaml):
+  [test.yaml](../../config/docker-compose.overrides/test.yaml):
 
   | suite | project | postgres | API | UI |
   | --- | --- | --- | --- | --- |
@@ -62,7 +65,7 @@ Notes:
   | e2e | `dtrack-test-e2e` | 5435 | 3001 | 5175 |
   | ops | `dtrack-test-ops` | 5436 | — | — |
 
-  That's why `make test` ([tests/run-all.sh](../tests/run-all.sh)) can run
+  That's why `make test` ([tests/run-all.sh](../../tests/run-all.sh)) can run
   them in parallel, with per-suite output grouped at the end (and captured
   under `tests/logs/`). The dev/demo stack is never touched and doesn't
   need to be running.
@@ -70,17 +73,17 @@ Notes:
   the suite's previous environment (containers + volume), bootstrap the
   fresh cluster with the real `initdb.sh` (bootstrap + every migration) and
   `power-user.sh`, start the services that suite
-  needs ([tests/lib.sh](../tests/lib.sh)). When the run ends the containers
+  needs ([tests/lib.sh](../../tests/lib.sh)). When the run ends the containers
   are **stopped, not removed**: `make test-inspect-<suite>` brings the
   environment back for post-mortem or debugging — it never reruns tests,
   the run's data is still in its volume — until the suite's next run
   clobbers and replaces it.
-- **Ops tests** ([run-ops-tests.sh](../tests/run-ops-tests.sh)) exercise the
+- **Ops tests** ([run-ops-tests.sh](../../tests/run-ops-tests.sh)) exercise the
   server's operations path through the same `dtrack-ops` commands a server
   runs: backup, a refused restore over existing data, wipe, init, restore
   (same users, roles and audit history), and `rotate-keys` into a keys
   volume (needs outbound HTTPS to Microsoft). The
-  [bundle workflow](../.github/workflows/bundle.yml) additionally installs
+  [bundle workflow](../../.github/workflows/bundle.yml) additionally installs
   the release bundle on the CI runner exactly as a server would and runs
   init, backup and a key rotation with a PostgREST reload against it.
 - **DB tests** run pg_prove inside the test cluster. pgTAP and pg_prove come
@@ -96,11 +99,11 @@ Notes:
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every PR and
+[.github/workflows/ci.yml](../../.github/workflows/ci.yml) runs on every PR and
 push to main:
 
 - **lint** — UI type-check, eslint and prettier in check mode (no fixes),
-  pre-commit hooks (whitespace, shellcheck, terraform, actionlint),
+  pre-commit hooks (whitespace, shellcheck, actionlint),
   test-case-id check, `tsc --noEmit` on `tests/`.
 - **stack-tests** — `tests/run-all.sh`, exactly as locally: all suites
   in parallel, each recreating its isolated environment; the dev stack is
@@ -110,21 +113,11 @@ push to main:
 
 ## Known defects pinned by expected-fail tests
 
-These were found while writing the baseline suite. They are real application
-issues, deliberately **not fixed yet** (the application is frozen); each has an
-expected-fail test that will flip when it is fixed.
-
-| Test case | Defect | Root cause |
-| --- | --- | --- |
-| TC-RLS-012 / TC-PROJ-105 | Any project member can update the project (name, dates, description) | `select_projects_policy` on `internal.projects` was created without `FOR SELECT`, making it a permissive `FOR ALL` policy whose USING clause also authorizes UPDATE/DELETE ([014.schema.policies.sql](../dtrack/db/migrations/20261127000000_baseline.sql), section `014.schema.policies.sql`) |
-| TC-EMP-106 | Employees cannot edit their own profile (403) although `update_users_policy` intends self-updates | `internal.employees_upsert` writes via `INSERT … ON CONFLICT DO UPDATE`, and only `power` has INSERT on `auth.users` ([015.schema.employees.sql](../dtrack/db/migrations/20261127000000_baseline.sql), section `015.schema.employees.sql`) |
-| TC-SEC-001 | `basic` can execute `internal.aoe_teams_grant_or_revoke_privs`, a SECURITY DEFINER function that grants/revokes the `lead` role | Explicit `GRANT EXECUTE … TO basic`, flagged `TODO: This is potentially insecure, fix` in [013.project_aoe_functions.sql](../dtrack/db/migrations/20261127000000_baseline.sql), section `013.project_aoe_functions.sql` |
-
-Worth knowing, but pinned as current behavior rather than xfail: `Prefer:
-return=representation` returns null generated ids because the INSTEAD OF
-triggers return `NEW` as-is (TC-API-205), and demo-mode onboarding is
-impossible by design — `api.onboard` validates real Azure tokens in-database
-(TC-ONB-101/TC-ONB-001).
+Real defects found by tests are committed as expected failures and listed,
+with their issues, in [the spec's deviations](../spec/deviations.md). Today
+those are TC-RLS-012 / TC-PROJ-105 (#13), TC-EMP-106 (#106) and TC-SEC-001
+(#105). Making one pass means the bug is fixed: remove the marker, delete the
+deviation row, and the test guards the fix from then on.
 
 ## Design decisions & self-review
 

@@ -65,7 +65,7 @@ clean:
 	done
 
 # Each suite provisions its own isolated environment (needs only `make env`
-# beforehand); `make test` runs all of them in parallel. See docs/testing.md.
+# beforehand); `make test` runs all of them in parallel. See docs/development/testing.md.
 test:
 	./tests/run-all.sh
 

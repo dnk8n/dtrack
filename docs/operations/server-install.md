@@ -93,7 +93,7 @@ Collect these first. Examples are placeholders; use your own.
 | `BACKUP_ACCOUNT` | `backup-pull` | The existing account that copies backups off the server |
 
 The test tenant, app registration and users come from
-[new-tenant.md](new-tenant.md) sections 1–3. Add
+[new-tenant.md](entra-id.md) sections 1–3. Add
 `https://<HOST>/auth-callback` as a **Single-page application** redirect URI
 on the app registration now; Entra rejects sign-in from any URI not listed.
 
@@ -500,7 +500,7 @@ And from your own computer: open `https://HOST/` and check the padlock.
 ## Stage 10: sign in with the test users
 
 In a private browser window (MSAL caches tenant state), go through the
-checklist in [new-tenant.md section 4](new-tenant.md#4-verify-locally-make-dev),
+checklist in [new-tenant.md section 4](entra-id.md#4-verify-locally-make-dev),
 using `https://HOST` instead of `http://localhost:5174`. In short:
 
 - [ ] The administrator signs in and sees Employees, Areas of work and
@@ -580,7 +580,7 @@ The test installation is complete. Bring it into use following
 ## Stage 13: real tenant credentials
 
 1. Register the app in the real tenant exactly as in
-   [new-tenant.md section 2](new-tenant.md#2-register-the-app), with
+   [new-tenant.md section 2](entra-id.md#2-register-the-app), with
    `https://<HOST>/auth-callback` as an SPA redirect URI. Decide on
    *Assignment required* (who may sign in) deliberately.
 2. On the server, put the new IDs in `.env`, fetch the new tenant's keys and
@@ -749,10 +749,6 @@ What's on the server:
 | Docker volume `dtrack_keys` | Microsoft's public signing keys (refreshed by cron) | 600 |
 | `/usr/local/sbin/docker-egress-block` | Container egress rules (stage 2) | 755 |
 
-Leave the repository's GitHub Actions `backup.yml` and `rotate-keys.yml`
-unconfigured for this server (no `PROD_HOST` variable): they push from CI over
-SSH, which this setup replaces with cron.
-
 ## Publishing images
 
 Releases are published by CI. Pushing a `vX.Y.Z` tag makes the
@@ -779,7 +775,7 @@ a read-only token.
 | UI container restarting, log says `missing required environment` | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` or `HOST` is empty in `.env`. |
 | `manifest unknown` or `denied` on pull | That release's images aren't published yet, or a package is still private (see [Publishing images](#publishing-images)). |
 | `ops` says `postgres did not become ready` | Start it first: `docker compose up -d postgres`, then `docker compose logs postgres`. |
-| Sign-in errors starting `AADSTS` | See [new-tenant.md troubleshooting](new-tenant.md#troubleshooting). `AADSTS50011` means `https://HOST/auth-callback` isn't on the app registration. |
+| Sign-in errors starting `AADSTS` | See [new-tenant.md troubleshooting](entra-id.md#troubleshooting). `AADSTS50011` means `https://HOST/auth-callback` isn't on the app registration. |
 | Sign-in works but the user is never created | Onboarding couldn't reach Microsoft from inside Postgres (stage 6's check), often stage 2's rules or the outbound firewall. `docker compose logs postgres \| grep -i onboard`. |
 | API answers `JWSError` / `JWT invalid` | The keys volume doesn't hold the current tenant's keys: `docker compose run --rm ops rotate-keys`. |
 | Disk filling | `docker system df` (old images: `docker image prune -f`), `du -sh "$BACKUP_DIR"`, `journalctl --disk-usage`. Container logs are capped at 50 MB each. |

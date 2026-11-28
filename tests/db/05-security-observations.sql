@@ -1,5 +1,5 @@
 -- Security posture tests that currently FAIL and point at genuine issues in
--- the application. Per the testing policy (docs/testing.md) they are kept
+-- the application. Per the testing policy (docs/development/testing.md) they are kept
 -- committed but marked TODO (pgTAP's expected-fail), so they don't break the
 -- suite; when the underlying issue is fixed, pg_prove reports them as
 -- "unexpectedly succeeded" and the todo marker must be removed.
