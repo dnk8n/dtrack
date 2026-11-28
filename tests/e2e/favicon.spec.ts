@@ -13,7 +13,7 @@ const custom = Buffer.from(
   'base64',
 );
 
-test('TC-E2E-050: a power user replaces the favicon and restores the default', async ({
+test('TC-E2E-060: a power user replaces the favicon and restores the default', async ({
   page,
 }) => {
   const served = async () =>
