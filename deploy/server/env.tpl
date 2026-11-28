@@ -32,7 +32,7 @@ RETAIN_DAYS=7
 
 # PostgREST (leave as is)
 PGRST_DB_ANON_ROLE=anon
-PGRST_JWT_ROLE_CLAIM_KEY=.preferred_username
+PGRST_JWT_ROLE_CLAIM_KEY=$.preferred_username
 
 # Optional UI colours
 PALETTE_PRIMARY=#330808

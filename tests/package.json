@@ -7,10 +7,10 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1",
-    "@types/node": "^26.1.1",
-    "jose": "^6.2.3",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "jose": "^6.2.18",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
   }
 }

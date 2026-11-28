@@ -28,7 +28,7 @@ x-logging: &logging
 
 services:
   traefik:
-    image: traefik:v3.7.20
+    image: traefik:v3.8.0
     command:
       - --log.level=WARN
       - --accesslog=true
@@ -91,7 +91,7 @@ services:
     logging: *logging
 
   postgrest:
-    image: postgrest/postgrest:v14.15
+    image: postgrest/postgrest:v16.6
     depends_on: [postgres]
     environment:
       PGRST_APP_SETTINGS_AZURE_CLIENT_ID: ${AZURE_CLIENT_ID}
@@ -140,7 +140,7 @@ services:
     logging: *logging
 
   swagger:
-    image: swaggerapi/swagger-ui:v5.32.8
+    image: swaggerapi/swagger-ui:v5.36.0
     depends_on: [postgrest]
     environment:
       URLS: '[ { url: "https://${HOST}/api", name: "DTrack" } ]'

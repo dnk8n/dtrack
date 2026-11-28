@@ -65,7 +65,7 @@ services:
       - --providers.docker.endpoint=unix:///var/run/docker.sock
       - --providers.docker.exposedbydefault=false
       - --providers.docker.network=net
-    image: traefik:3.7
+    image: traefik:3.8
     labels:
       traefik.enable: "true"
       traefik.http.middlewares.traefik-auth.basicauth.users: ${TRAEFIK_BASICAUTH}

@@ -40,7 +40,7 @@ RUN apt-get update && \
 # The SQL and the command come from named build contexts (compose
 # additional_contexts, build-push-action build-contexts):
 #   db = dtrack/db    ops-cmd = dtrack/ops
-FROM ghcr.io/amacneil/dbmate:2.37.0 AS dbmate
+FROM ghcr.io/amacneil/dbmate:2.38.2 AS dbmate
 
 FROM production AS ops
 COPY --from=dbmate /usr/local/bin/dbmate /usr/local/bin/dbmate
