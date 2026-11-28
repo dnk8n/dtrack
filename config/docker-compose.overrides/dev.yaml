@@ -29,7 +29,7 @@ services:
 
   swagger:
     environment:
-      URLS: '[ { url: "http://localhost:3000", name: "VRMT" } ]'
+      URLS: '[ { url: "http://localhost:3000", name: "DTrack" } ]'
     ports:
       - published: 8080
         target: 8080

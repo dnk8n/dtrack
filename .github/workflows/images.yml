@@ -11,7 +11,7 @@ name: images
 
 on:
   push:
-    branches: [main, consolidation]
+    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

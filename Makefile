@@ -1,7 +1,3 @@
-TERRAFORM_CMD = terraform
-ANSIBLE_CMD = ansible-playbook
-ANSIBLE_DIR = config/ansible
-
 # Compose file sets for the local stack. COMPOSE_FILE (colon-separated) is
 # docker compose's native mechanism, and initdb.sh honours it too, so every
 # target below operates on one consistent stack definition.
@@ -11,12 +7,7 @@ COMPOSE_FILES_TEST = $(COMPOSE_FILES_DEMO):config/docker-compose.overrides/test.
 COMPOSE_DEV = COMPOSE_FILE=$(COMPOSE_FILES_DEV) docker compose
 COMPOSE_DEMO = COMPOSE_FILE=$(COMPOSE_FILES_DEMO) docker compose
 
-env ?= null
-tf_env = $(if $(filter $(env),staging prod),$(env),$(if $(filter $(env),null),staging,$(error Invalid environment: $(env))))
-play_env = $(if $(filter $(env),staging prod),$(env),null)
-args ?=
-
-.PHONY: precommit infra infra-destroy play help env setup dev demo initdb \
+.PHONY: precommit help env setup dev demo initdb \
 	migrate migration power-user down clean test test-db test-api test-e2e test-ops test-ui
 
 precommit:
@@ -99,28 +90,12 @@ test-ui:
 test-inspect-%:
 	TEST_SUITE=$* ./tests/inspect-env.sh
 
-infra-init:
-	$(TERRAFORM_CMD) init -backend-config=backend.tfconf
-
-infra:
-	$(TERRAFORM_CMD) workspace select -or-create $(tf_env) && $(TERRAFORM_CMD) apply
-
-infra-destroy:
-	$(TERRAFORM_CMD) workspace select -or-create $(tf_env) && $(TERRAFORM_CMD) destroy
-
-play:
-	@if [ "$(play_env)" = "null" ]; then \
-		cd $(ANSIBLE_DIR) && $(ANSIBLE_CMD) base.playbook.yml $(args); \
-	else \
-		cd $(ANSIBLE_DIR) && $(ANSIBLE_CMD) base.playbook.yml -l $(play_env) $(args); \
-	fi
-
 help:
 	@echo "Available targets:"
 	@echo "  setup          One command from clone to running stack: env + initdb + demo."
 	@echo "  env            Create .env and keys/jwt-secret from templates (never overwrites)."
 	@echo "  dev            Start the local stack in dev mode (real Azure AD login)."
-	@echo "  demo          Start the local stack in demo mode (local JWT login, no Azure)."
+	@echo "  demo           Start the local stack in demo mode (local JWT login, no Azure)."
 	@echo "  initdb         Bootstrap and migrate the database, create the local power user"
 	@echo "                   (idempotent; ./initdb.sh --force recreates)."
 	@echo "  migrate        Apply pending migrations (dtrack/db/migrations/)."
@@ -135,17 +110,7 @@ help:
 	@echo "  test-e2e       Run the Playwright end-to-end tests."
 	@echo "  test-ops       Run the server operations round trip (backup, restore, keys)."
 	@echo "  test-ui        Run the UI unit tests (no stack needed)."
-	@echo "  test-inspect-<s>  Revive suite <s>'s stopped test environment (db|api|e2e)"
+	@echo "  test-inspect-<s>  Revive suite <s>'s stopped test environment (db|api|e2e|ops)"
 	@echo "                   for post-mortem/debugging; never reruns tests, the last"
 	@echo "                   run's data is still in the volume."
 	@echo "  precommit      Manually run pre-commit hooks on all files."
-	@echo "  infra-init     Initialize Terraform with backend configuration."
-	@echo "  infra          Apply infrastructure configuration using Terraform."
-	@echo "                   Usage: make infra [env={staging|prod}(default: staging)]"
-	@echo "  infra-destroy  Destroy infrastructure configured by Terraform."
-	@echo "                   Usage: make infra-destroy [env={staging|prod}(default: staging)]"
-	@echo "  play           Run Ansible playbook for optionally selected environments."
-	@echo "                   Usage: make play [env={staging|prod}(default: all)]"
-	@echo ""
-	@echo "Optional argument:"
-	@echo "  env            Specifies the environment to target. Acceptable values are staging or prod."

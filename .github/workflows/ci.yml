@@ -38,13 +38,6 @@ jobs:
         working-directory: dtrack/ui
         run: npx prettier --check "./**/*.{js,jsx,ts,tsx,css,md,json}"
 
-      # The terraform_validate/terraform_fmt hooks need the CLI, which
-      # the runner image does not ship.
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: 1.17.2
-          terraform_wrapper: false
-
       # The same steps as pre-commit/action@v3.0.1, whose latest release still
       # pins actions/cache@v4 (a deprecated Node 20 action).
       - name: Install pre-commit

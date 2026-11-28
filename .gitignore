@@ -3,13 +3,7 @@
 docker-compose.override.y*ml
 .project
 .dbeaver
-.terraform/
-terraform.tfstate
-terraform.tfstate.backup
-terraform.tfvars
-backend.tfconf
 keys
-acme
 *.tar
 venv/
 backup/
@@ -18,5 +12,4 @@ tests/test-results/
 tests/playwright-report/
 tests/logs/
 .DS_Store
-.github/ansible/hosts.ini
 dist/
