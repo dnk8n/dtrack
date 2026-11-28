@@ -200,6 +200,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-002 | An unknown user cannot reach the workspace | automated |
 | TC-E2E-010 | Core journey (serial specs a–e): create AoW → activity → project (linked, with manager) → log time through the cascading selects → entry appears in the list | automated |
 | TC-E2E-020 | The dashboard renders for a user with data | automated |
+| TC-E2E-021 | The dashboard sunburst zooms into an arc on click and back out on a centre click, without page errors | automated |
 | TC-E2E-050 | Non-standard usernames (serial specs a–b): the employee form warns that the username is not `FirstName.LastName` but still saves; such an account can be created and promoted to power | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
@@ -210,8 +211,10 @@ rely on; they must keep working across PostgREST upgrades.
 
 | Id | Test case | Status |
 | --- | --- | --- |
-| TC-UI-001 | CSV export mapping and id generation in `dtrack/ui/src/utils/utils.tsx` behave as specified | planned — deferred while the UI toolchain (package.json/yarn.lock feeding the production image build) is frozen; see testing.md |
-| TC-UI-002 | Date-range helpers in `utils/Dropdowns.tsx` compute correct default ranges per granularity | planned — same constraint |
+| TC-UI-001 | CSV export mapping and id generation in `dtrack/ui/src/utils/utils.tsx` behave as specified | planned |
+| TC-UI-002 | Date-range helpers in `utils/Dropdowns.tsx` compute correct default ranges per granularity | planned |
+| TC-UI-003 | The sunburst chart draws its rings and centre total, zooms in on an arc with children and out on the centre, ignores leaf clicks, shows the hover tooltip, shortens long labels and redraws once on new data | automated |
+| TC-UI-004 | The production bundle of the sunburst chart keeps d3-transition, which the zoom needs | automated |
 
 ## Operational procedures
 

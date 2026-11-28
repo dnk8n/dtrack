@@ -32,6 +32,7 @@ system is the database itself.
 | --- | --- | --- | --- |
 | Database (unit + RLS) | [pgTAP](https://pgtap.org) via `pg_prove` | [tests/db/](../tests/db/) | Schema/role invariants, constraints and triggers, `auth.*` functions, row-level security per persona (`SET ROLE`, exactly what PostgREST does), automatic pm/lead grant/revoke |
 | API (functional) | [Vitest](https://vitest.dev) + [jose](https://github.com/panva/jose) | [tests/api/](../tests/api/) | The PostgREST surface with per-persona HS256 JWTs (demo secret): authentication, CRUD through the `api` views, RLS at HTTP level, error codes, the UI↔API contract (PostgREST query features the react-admin data provider depends on) |
+| UI unit | [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) in jsdom | `dtrack/ui/src/**/*.test.ts(x)` | Component behaviour (the sunburst chart's zoom), plus checks on the production bundle where the dev server hides a difference. `yarn test` in `dtrack/ui`, or `make test-ui`; no stack needed |
 | End-to-end | [Playwright](https://playwright.dev) | [tests/e2e/](../tests/e2e/) | Real browser against the demo-mode UI: login/logout, the core create-AoW→activity→project→log-time journey through the cascading selects, dashboard render, non-standard usernames saving with a warning |
 
 ### Running locally
@@ -152,12 +153,11 @@ Decisions made building this, with the trade-offs considered:
    pinned by TC-AUTH-102/103. Real-MSAL login and onboarding remain a manual
    staging check (TC-ONB-001). Testing MSAL itself would mean automating a
    third-party login page — brittle and out of scope.
-5. **UI unit tests deferred** (TC-UI-001/002 planned). Almost all logic lives
-   in SQL; the UI's own pure logic is small, and adding a test runner to the
-   frozen UI package risks changing `yarn.lock` and therefore the production
-   image. The E2E journey covers the highest-risk UI behavior (the cascading
-   selects and data provider wiring). *Revisit* when the UI toolchain is
-   unfrozen — then add Vitest + Testing Library inside `dtrack/ui`.
+5. **UI unit tests live in `dtrack/ui`** (Vitest + Testing Library, jsdom).
+   They were deferred while the UI package was frozen; since the dependency
+   upgrade they run in the CI lint job with `yarn test`. Almost all logic
+   still lives in SQL, so they target the UI's own behaviour, starting with
+   the sunburst chart (TC-UI-003/004).
 6. **CI boots the real compose stack** rather than service containers or
    mocks: the exact images production runs, bootstrapped by the real
    `initdb.sh`. Slower (image build dominates; ~10 min uncached) but it tests
@@ -189,4 +189,4 @@ Decisions made building this, with the trade-offs considered:
 
 Known gaps, on purpose: no load/performance tests, no visual regression, no
 mutation testing, no property-based RLS fuzzing (a future TC-SEC series),
-UI unit level empty. The catalog marks these `planned` where concrete.
+UI unit level still thin. The catalog marks these `planned` where concrete.
