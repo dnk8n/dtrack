@@ -143,6 +143,22 @@ journeys. A journey may be implemented as several serial specs
 | TC-FAQ-103 | Basic users cannot create FAQs | automated |
 | TC-FAQ-104 | Power sees drafts too | automated |
 
+## Site settings (favicon)
+
+| Id | Test case | Status |
+| --- | --- | --- |
+| TC-FAV-001 | `internal.favicon` and `api.favicon` / `api.set_favicon` / `api.clear_favicon` exist | automated |
+| TC-FAV-002 | Anyone (including `anon`) can read the favicon; only `power` can set or clear it, and `basic` cannot write the table directly | automated |
+| TC-FAV-003 | With no custom favicon, `api.favicon()` raises `PT404` (HTTP 404) | automated |
+| TC-FAV-004 | A power user uploads a PNG; its type is derived from the file signature and the bytes read back unchanged | automated |
+| TC-FAV-005 | An ICO upload replaces the PNG; there is only ever one favicon row | automated |
+| TC-FAV-006 | SVG or other non-PNG/ICO files, files over 64 KiB, and invalid base64 are refused | automated |
+| TC-FAV-007 | The image bytes are excluded from the Cyan Audit log | automated |
+| TC-FAV-101 | Over HTTP, basic users (403) and anonymous callers (401) cannot set or clear the favicon | automated |
+| TC-FAV-102 | An uploaded PNG or ICO is served anonymously by `GET /rpc/favicon` with the matching Content-Type | automated |
+| TC-FAV-103 | Bad uploads (SVG, over 64 KiB, not base64) get 400 and leave the current favicon untouched | automated |
+| TC-FAV-104 | Clearing the favicon makes `GET /rpc/favicon` answer 404 again | automated |
+
 ## Dashboard plots
 
 | Id | Test case | Status |
@@ -181,6 +197,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-020 | The dashboard renders for a user with data | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
+| TC-E2E-050 | A power user uploads a favicon on the Settings page, the UI serves it at `/favicon.png`, and Restore default brings back the built-in one | automated |
 
 ## UI unit level
 
