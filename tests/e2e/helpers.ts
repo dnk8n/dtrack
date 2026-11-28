@@ -1,3 +1,5 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+
 import { expect, Page } from '@playwright/test';
 
 /** The power user the test runners create with power-user.sh ($POSTGRES_USER_APP_POWER). */
@@ -32,4 +34,30 @@ export async function pickOption(
 /** Wait for react-admin's "Element created" snackbar. */
 export async function expectCreated(page: Page): Promise<void> {
   await expect(page.getByText('Element created')).toBeVisible({ timeout: 10_000 });
+}
+
+/**
+ * The e2e stack's postgres log since `since`. The runner (run-e2e-tests.sh)
+ * exports COMPOSE_PROJECT_NAME, so the container is found by its compose
+ * labels without needing the compose files.
+ */
+export function postgresLogSince(since: Date): string {
+  const project = process.env.COMPOSE_PROJECT_NAME ?? 'dtrack-test-e2e';
+  const id = execFileSync('docker', [
+    'ps',
+    '-q',
+    '--filter',
+    `label=com.docker.compose.project=${project}`,
+    '--filter',
+    'label=com.docker.compose.service=postgres',
+  ])
+    .toString()
+    .trim();
+  if (!id) throw new Error(`No running postgres container in compose project ${project}`);
+  // postgres logs to stderr, which docker logs replays on its own stderr.
+  const logs = spawnSync('docker', ['logs', '--since', since.toISOString(), id], {
+    encoding: 'utf8',
+  });
+  if (logs.status !== 0) throw new Error(`docker logs failed: ${logs.stderr}`);
+  return logs.stdout + logs.stderr;
 }

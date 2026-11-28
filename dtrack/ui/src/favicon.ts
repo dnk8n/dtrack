@@ -46,7 +46,11 @@ export const fileToBase64 = async (file: File): Promise<string> => {
   return btoa(binary);
 };
 
-/** Make the open tab pick up a new favicon without a reload. */
+/**
+ * Point the tab icon at a fresh URL so the browser fetches the current
+ * favicon instead of a copy it cached before an upload. Called on app start
+ * and after the favicon changes.
+ */
 export const reloadFavicon = (version: number): void => {
   document
     .querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
