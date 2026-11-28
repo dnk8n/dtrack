@@ -32,6 +32,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-SCH-006 | Privilege tiers are cumulative: pm/lead inherit basic, power inherits pm and lead | automated |
 | TC-SCH-007 | `power` bypasses row-level security | automated |
 | TC-SCH-008 | `anon` has no SELECT on data views — API access is opt-in per role | automated |
+| TC-SCH-009 | `anon`'s whole surface: no privilege on any `api`/`pre` table, view, column or sequence; EXECUTE only on `api.onboard` and `pre.request`; no usage on `internal`/`auth`; member of no role | automated |
 
 ## Authentication & onboarding
 
@@ -45,6 +46,7 @@ journeys. A journey may be implemented as several serial specs
 | TC-AUTH-105 | The OpenAPI description is served at the API root | automated |
 | TC-AUTH-106 | A user whose sign-in name (UPN) has capitals is created with that exact email and authenticates as itself | automated |
 | TC-AUTH-107 | Role matching is exact-case: a token whose name differs from the employee email only in case is refused (role does not exist) | automated |
+| TC-AUTH-108 | Without a token, every operation on every endpoint in the OpenAPI description is refused (401/403, `42501`), except onboarding | automated |
 | TC-ONB-101 | `POST /rpc/onboard` is callable anonymously and rejects invalid id tokens | automated |
 | TC-ONB-002 | `auth.create_user` succeeds under PostgREST's request search_path (`api, public`) with no `cyanaudit.uid`, as in anonymous onboarding (#70) | automated |
 | TC-ONB-001 | First login of an unknown Azure user onboards them (role + `auth.users` row) and the SPA proceeds | manual — needs a real Azure id token; verified in staging |
@@ -181,6 +183,7 @@ rely on; they must keep working across PostgREST upgrades.
 | TC-E2E-020 | The dashboard renders for a user with data | automated |
 | TC-E2E-030 | Role-based UI: a plain member does not see other employees' entries or admin-only actions | planned — needs multi-user browser personas |
 | TC-E2E-040 | FAQ lifecycle through the UI: create draft, publish, verify member visibility | planned |
+| TC-E2E-050 | The UI serves the app for app routes, but missing files (`/wp-login.php`, `/backup.sql`) and hidden paths (`/.env`, `/.git/HEAD`) are real 404s, not the app | automated |
 
 ## UI unit level
 
