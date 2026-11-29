@@ -4,7 +4,7 @@
 #   sudo ./install.sh [--dir /opt/dtrack]
 #
 # Places only configuration; it never starts, stops or changes containers or
-# data. Steps: docs/runbooks/server-install.md (in the repository, at the tag
+# data. Steps: docs/operations/server-install.md (in the repository, at the tag
 # in ./VERSION).
 #
 # First install (no <dir>/.env yet):

@@ -1,80 +1,83 @@
+<div align="center">
+
 # DTrack
 
-Time tracking for teams, built SQL-first: the database **is** the application.
+**Time tracking for teams, where the database *is* the application.**
 
-- **PostgreSQL 15** holds the schema, business logic (functions + triggers) and authorization (roles + row-level security). There is no application server.
-- **[PostgREST](https://postgrest.org)** exposes the `api` schema as a REST API.
-- **[react-admin](https://marmelab.com/react-admin/)** provides the single-page UI.
-- **Azure AD (MSAL)** authenticates users in production; a self-contained **demo login** makes local development possible without Azure.
-- **Terraform + Ansible** provision and deploy staging/production to AWS behind Cloudflare.
+[![CI](https://github.com/dnk8n/dtrack/actions/workflows/ci.yml/badge.svg)](https://github.com/dnk8n/dtrack/actions/workflows/ci.yml)
+[![Images](https://github.com/dnk8n/dtrack/actions/workflows/images.yml/badge.svg)](https://github.com/dnk8n/dtrack/actions/workflows/images.yml)
+[![Release](https://img.shields.io/github/v/release/dnk8n/dtrack?include_prereleases&sort=semver)](https://github.com/dnk8n/dtrack/releases)
+[![License](https://img.shields.io/github/license/dnk8n/dtrack)](LICENSE)
 
-## Quickstart (local, no Azure required)
+</div>
 
-Prerequisites: Docker with the compose plugin (on macOS e.g. `colima start`) and this repo cloned.
+People log the time they spend on projects. Project leads staff their
+projects; line managers see and correct their team's hours; everyone gets a
+dashboard of where their time went. Who may see what is decided by the
+relationships in the data, and enforced by PostgreSQL itself on every
+request, so no client, script or future feature can step around it.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture.dark.svg">
+  <img alt="DTrack architecture: browser, Entra ID, REST API, PostgreSQL" src="docs/diagrams/architecture.svg">
+</picture>
+</p>
+
+- **SQL-first.** Business rules, validation and authorization live in the
+  database. The REST API is generated from it ([PostgREST](https://postgrest.org));
+  the UI is a thin [react-admin](https://marmelab.com/react-admin/) app.
+  There is no application server to secure or scale.
+- **Every user is a database role.** Row-level security decides, per row,
+  what each person sees: their own time, their team's, their projects'.
+- **Every change is audited**, column by column: who, when, old and new value.
+- **Self-hosted on one server.** One compose file, one `.env`, a cron file.
+  Backups and signing-key rotation run themselves.
+
+## Find your way in
+
+| You are… | Start here |
+| --- | --- |
+| 🧭 **Evaluating DTrack** for your organisation | [**Overview**](docs/overview/README.md): what it does, who sees what, why it's built this way, what adopting it takes |
+| 🛠️ **Running it** in production | [**Operations guide**](docs/operations/README.md): install, upgrade, back up, restore, troubleshoot |
+| 💻 **Contributing code**, or an **AI agent** integrating with it | [**Developer guide**](docs/development/README.md) and [**AGENTS.md**](AGENTS.md) |
+| 📊 **Exploring the data** with SQL | [**Data guide**](docs/data/README.md): the model, the audit log, ready-made queries |
+| 📐 **Building against it**, or settling what's correct | [**Specification**](docs/spec/README.md): the source of truth every other page and the code follow |
+
+## Try it in two minutes
+
+You need Docker with the compose plugin.
 
 ```sh
-make setup    # .env + keys from templates, bootstrap the database, start the stack
+git clone https://github.com/dnk8n/dtrack.git && cd dtrack
+make setup      # .env from the template, create the database, start in demo mode
 ```
 
-Then log in at <http://localhost:5174> as `Dummy.User@example.com` (any password field shown is ignored — demo mode signs a local JWT). The API is at <http://localhost:3000>, Swagger UI at <http://localhost:8080>.
+Open <http://localhost:5174> and sign in as `Dummy.User@example.com`. Demo
+mode signs you in without a password or Microsoft account, as any existing
+user, so it's for your machine only. The API is at <http://localhost:3000>
+and its browser at <http://localhost:8080>.
 
-See [docs/development.md](docs/development.md) for the full guide, including dev-vs-demo modes and troubleshooting.
+## How it fits together
 
-## Setting up a new system from scratch
+| Piece | What it is | Where |
+| --- | --- | --- |
+| Database | PostgreSQL 15: schema, rules, row-level security, [Cyan Audit](config/dockerfiles/postgres/vendor/README.md) | [`dtrack/db/`](dtrack/db/) |
+| API | PostgREST over the `api` schema | configured in [`deploy/server/compose.yaml`](deploy/server/compose.yaml) |
+| Web app | react-admin + Vite + TypeScript, served by nginx | [`dtrack/ui/`](dtrack/ui/) |
+| Operations | `dtrack-ops`: init, migrate, backup, restore, keys, power user | [`dtrack/ops/`](dtrack/ops/) |
+| Server bundle | compose file, `.env` template, cron, installer | [`deploy/server/`](deploy/server/) |
+| Tests | pgTAP, API (Vitest), E2E (Playwright), UI unit, ops | [`tests/`](tests/), [`dtrack/ui/src`](dtrack/ui/src/) |
+| Docs | this README's links, plus the spec | [`docs/`](docs/README.md) |
 
-If you are standing up DTrack for an organisation with nothing but this repo
-and a server, work through these in order:
+## Status
 
-1. **Run it locally in demo mode:** [docs/development.md](docs/development.md)
-   (`make setup`). Confirms your machine and the test suites work (`make test`).
-2. **Create the Entra ID tenant, app registration and users, and prove real
-   Microsoft sign-in locally:** [docs/runbooks/new-tenant.md](docs/runbooks/new-tenant.md)
-   sections 1–4. Optionally load realistic sample data from
-   [dtrack/dev/fixtures/simulated](dtrack/dev/fixtures/simulated/README.md).
-3. **Deploy to the server:** one server by hand, step by step, with
-   [docs/runbooks/server-install.md](docs/runbooks/server-install.md) (it
-   also covers step 5's tenant switch and restore on that server), or
-   Terraform + Ansible with [docs/deployment.md](docs/deployment.md) plus the
-   server notes in [new-tenant.md section 5](docs/runbooks/new-tenant.md#5-repeat-on-a-server).
-4. **Bring it into use:** [docs/runbooks/first-run.md](docs/runbooks/first-run.md):
-   who signs in first, what only the power user configures, then leads and
-   members.
-5. **Switch from a test tenant to the real one, and restore data if you have a
-   backup:** [new-tenant.md section 6](docs/runbooks/new-tenant.md#6-switch-an-existing-deployment-to-another-tenant)
-   and [docs/runbooks/backup-restore.md](docs/runbooks/backup-restore.md).
+Pre-1.0 (`0.y.z`): the first production installation is being prepared.
+The work right now is making every behaviour specified, tested and safe to
+change; known gaps are tracked as issues and listed in the spec's
+[deviations](docs/spec/deviations.md). Releases:
+[GitHub Releases](https://github.com/dnk8n/dtrack/releases).
 
-## Documentation
+## License
 
-| Doc | What it covers |
-| --- | --- |
-| [docs/architecture.md](docs/architecture.md) | System design: schemas, roles, RLS, request lifecycle, audit |
-| [docs/development.md](docs/development.md) | Running and working on DTrack locally |
-| [docs/testing.md](docs/testing.md) | Test strategy, how to run the suites, testing policies |
-| [docs/test-cases.md](docs/test-cases.md) | Natural-language test case catalog (`TC-…` ids) |
-| [docs/deployment.md](docs/deployment.md) | Provisioning infrastructure and deploying |
-| [docs/runbooks/server-install.md](docs/runbooks/server-install.md) | Installing on one server by hand, step by step: test tenant, real tenant, restore, updates |
-| [docs/runbooks/backup-restore.md](docs/runbooks/backup-restore.md) | Backup, test-restore and live-restore procedures |
-| [docs/runbooks/new-tenant.md](docs/runbooks/new-tenant.md) | Entra ID (Azure) sign-in from scratch: tenant, app registration, users, local verification, server notes, switching tenants |
-| [docs/runbooks/first-run.md](docs/runbooks/first-run.md) | Bringing a new installation into use: roles in practice, what only the power user does, order of work |
-
-## Repository layout
-
-```
-dtrack/db/           Database: superuser bootstrap and dbmate migrations (run by dtrack-ops init)
-dtrack/ops/          dtrack-ops: database tasks (init, backup, restore, keys), the ops image's command
-deploy/server/       Server release bundle: compose.yaml, .env template, cron, install.sh
-dtrack/ui/           react-admin single-page app (Vite + TypeScript)
-dtrack/dev/queries/  Helper SQL for operations (also used by restore automation)
-dtrack/dev/fixtures/simulated/  Seeded demo data loader for local use
-tests/               pgTAP, API (Vitest) and E2E (Playwright) suites
-config/              Docker images, compose overrides, Ansible playbooks
-.github/             CI and operations workflows, their Ansible playbooks
-main.tf              Terraform: AWS EC2 + Cloudflare DNS + GitHub deploy keys
-```
-
-## Project status
-
-The current codebase is a deliberate stability baseline (tag: `mvp-baseline`). The
-focus is consolidation — documentation, developer experience, CI and test
-coverage — not new features. Application code (SQL and UI) is intentionally
-frozen while the safety net is built around it.
+[MIT](LICENSE).

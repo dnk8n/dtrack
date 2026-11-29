@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Everyone
+      L[Log time<br/>15-minute steps] --> D[Own dashboard<br/>and calendar]
+    end
+    subgraph "Project leads"
+      P[Staff projects<br/>pick places & activities]
+    end
+    subgraph "Line managers"
+      T[See and correct<br/>their team's time]
+    end
+    subgraph Administrators
+      A[Set up catalogues,<br/>projects, teams]
+    end
+    A --> P --> L
+    A --> T

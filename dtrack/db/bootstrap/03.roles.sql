@@ -21,7 +21,7 @@ REVOKE CONNECT ON DATABASE dtrack
 FROM
     public;
 
--- VRMT power role
+-- DTrack power role
 CREATE ROLE power INHERIT NOLOGIN;
 
 ALTER ROLE power BYPASSRLS;

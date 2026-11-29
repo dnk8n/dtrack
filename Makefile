@@ -1,7 +1,3 @@
-TERRAFORM_CMD = terraform
-ANSIBLE_CMD = ansible-playbook
-ANSIBLE_DIR = config/ansible
-
 # Compose file sets for the local stack. COMPOSE_FILE (colon-separated) is
 # docker compose's native mechanism, and initdb.sh honours it too, so every
 # target below operates on one consistent stack definition.
@@ -11,13 +7,9 @@ COMPOSE_FILES_TEST = $(COMPOSE_FILES_DEMO):config/docker-compose.overrides/test.
 COMPOSE_DEV = COMPOSE_FILE=$(COMPOSE_FILES_DEV) docker compose
 COMPOSE_DEMO = COMPOSE_FILE=$(COMPOSE_FILES_DEMO) docker compose
 
-env ?= null
-tf_env = $(if $(filter $(env),staging prod),$(env),$(if $(filter $(env),null),staging,$(error Invalid environment: $(env))))
-play_env = $(if $(filter $(env),staging prod),$(env),null)
-args ?=
-
-.PHONY: precommit infra infra-destroy play help env setup dev demo initdb \
-	migrate migration power-user down clean test test-db test-api test-e2e test-ops test-ui
+.PHONY: precommit help env setup dev demo initdb \
+	migrate migration power-user down clean test test-db test-api test-e2e test-ops test-ui \
+	diagrams
 
 precommit:
 	pre-commit run --all-files
@@ -74,7 +66,7 @@ clean:
 	done
 
 # Each suite provisions its own isolated environment (needs only `make env`
-# beforehand); `make test` runs all of them in parallel. See docs/testing.md.
+# beforehand); `make test` runs all of them in parallel. See docs/development/testing.md.
 test:
 	./tests/run-all.sh
 
@@ -94,33 +86,28 @@ test-ops:
 test-ui:
 	cd dtrack/ui && yarn test
 
+# Render docs/diagrams/*.mmd to light and dark SVGs. The docs embed the SVGs
+# rather than live Mermaid blocks, so GitHub shows them without pan/zoom
+# controls.
+MERMAID_CLI = docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/docs/diagrams:/data" minlag/mermaid-cli:11.4.2
+diagrams:
+	cd docs/diagrams && for f in *.mmd; do \
+		n=$${f%.mmd}; \
+		$(MERMAID_CLI) -q -c mermaid.json -i "$$f" -o "$$n.svg" -t default -b transparent && \
+		$(MERMAID_CLI) -q -c mermaid.json -i "$$f" -o "$$n.dark.svg" -t dark -b transparent || exit 1; \
+	done
+
 # Revive a suite's stopped test environment for post-mortem/debugging (data
 # intact in its volume; never reruns tests), e.g. `make test-inspect-api`.
 test-inspect-%:
 	TEST_SUITE=$* ./tests/inspect-env.sh
-
-infra-init:
-	$(TERRAFORM_CMD) init -backend-config=backend.tfconf
-
-infra:
-	$(TERRAFORM_CMD) workspace select -or-create $(tf_env) && $(TERRAFORM_CMD) apply
-
-infra-destroy:
-	$(TERRAFORM_CMD) workspace select -or-create $(tf_env) && $(TERRAFORM_CMD) destroy
-
-play:
-	@if [ "$(play_env)" = "null" ]; then \
-		cd $(ANSIBLE_DIR) && $(ANSIBLE_CMD) base.playbook.yml $(args); \
-	else \
-		cd $(ANSIBLE_DIR) && $(ANSIBLE_CMD) base.playbook.yml -l $(play_env) $(args); \
-	fi
 
 help:
 	@echo "Available targets:"
 	@echo "  setup          One command from clone to running stack: env + initdb + demo."
 	@echo "  env            Create .env and keys/jwt-secret from templates (never overwrites)."
 	@echo "  dev            Start the local stack in dev mode (real Azure AD login)."
-	@echo "  demo          Start the local stack in demo mode (local JWT login, no Azure)."
+	@echo "  demo           Start the local stack in demo mode (local JWT login, no Azure)."
 	@echo "  initdb         Bootstrap and migrate the database, create the local power user"
 	@echo "                   (idempotent; ./initdb.sh --force recreates)."
 	@echo "  migrate        Apply pending migrations (dtrack/db/migrations/)."
@@ -135,17 +122,8 @@ help:
 	@echo "  test-e2e       Run the Playwright end-to-end tests."
 	@echo "  test-ops       Run the server operations round trip (backup, restore, keys)."
 	@echo "  test-ui        Run the UI unit tests (no stack needed)."
-	@echo "  test-inspect-<s>  Revive suite <s>'s stopped test environment (db|api|e2e)"
+	@echo "  test-inspect-<s>  Revive suite <s>'s stopped test environment (db|api|e2e|ops)"
 	@echo "                   for post-mortem/debugging; never reruns tests, the last"
 	@echo "                   run's data is still in the volume."
+	@echo "  diagrams       Re-render docs/diagrams/*.mmd to SVG (light and dark; needs Docker)."
 	@echo "  precommit      Manually run pre-commit hooks on all files."
-	@echo "  infra-init     Initialize Terraform with backend configuration."
-	@echo "  infra          Apply infrastructure configuration using Terraform."
-	@echo "                   Usage: make infra [env={staging|prod}(default: staging)]"
-	@echo "  infra-destroy  Destroy infrastructure configured by Terraform."
-	@echo "                   Usage: make infra-destroy [env={staging|prod}(default: staging)]"
-	@echo "  play           Run Ansible playbook for optionally selected environments."
-	@echo "                   Usage: make play [env={staging|prod}(default: all)]"
-	@echo ""
-	@echo "Optional argument:"
-	@echo "  env            Specifies the environment to target. Acceptable values are staging or prod."

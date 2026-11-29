@@ -1,0 +1,6 @@
+flowchart LR
+    B[Browser] -->|"ID token from<br/>Microsoft Entra ID"| R[REST API<br/>generated, no code]
+    R -->|"runs as that person"| PG[(PostgreSQL)]
+    PG --- RLS[Row-level security:<br/>per-row visibility]
+    PG --- AUD[Audit log:<br/>every column change]
+    PG --- LOGIC[Rules & triggers:<br/>roles follow the data]

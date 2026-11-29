@@ -1,5 +1,5 @@
 -- Automatic privilege management: project leads gain/lose `pm`,
--- AoE team supervisors gain/lose `lead`. Test case ids: docs/test-cases.md
+-- AoE team supervisors gain/lose `lead`. Test case ids: docs/development/test-cases.md
 BEGIN;
 
 SELECT plan(8);

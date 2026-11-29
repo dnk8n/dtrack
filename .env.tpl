@@ -1,12 +1,5 @@
-# Variables for docker-compose.override.yaml
-TRAEFIK_BASICAUTH=  # htpasswd -bnBC 10 "" xyz | tr -d ':\n'
-HOST=dtrack.example.com
-# Let's Encrypt contact for the TLS-ALPN challenge (prod, staging-demo overrides)
-ACME_EMAIL=an@example.com
-# DNS challenge via Cloudflare (staging override only)
-ACME_PROVIDER=cloudflare
-CF_API_EMAIL=an@example.com
-CF_API_KEY=dummy
+# Local development and test settings (make env copies this to .env).
+# Servers use deploy/server/env.tpl instead (docs/operations/server-install.md).
 # Initial privileged Postgres DB and superuser credentials
 POSTGRES_DB=postgres
 POSTGRES_USER=postgres

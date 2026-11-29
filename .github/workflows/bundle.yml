@@ -1,5 +1,5 @@
 # The server release bundle (deploy/server/): what a server installs from
-# instead of a checkout. docs/runbooks/server-install.md.
+# instead of a checkout. docs/operations/server-install.md.
 #
 # - Every PR and push to main: build the bundle, install it into a scratch
 #   directory exactly as a server would, re-run the install as an upgrade
@@ -51,7 +51,7 @@ jobs:
       - name: Build the bundle
         run: deploy/server/build-bundle.sh "$TAG" "${{ github.repository_owner }}" dist
 
-      - name: Install it as a server would
+      - name: "TC-OPS-007: install it as a server would"
         env:
           HOST: dtrack.example.org
           ACME_EMAIL: ops@example.org
@@ -65,7 +65,7 @@ jobs:
           sudo -E "./dtrack-server-$TAG/install.sh" --dir "$DIR" </dev/null
           sudo stat -c '%a %U:%G %n' "$DIR/.env" "$DIR/acme/acme.json" "$BACKUP_DIR" /etc/cron.d/dtrack
 
-      - name: Re-run the install, as an upgrade does
+      - name: "TC-OPS-008: re-run the install, as an upgrade does"
         run: |
           # Ubuntu 26.04 ships the Rust coreutils (uutils), whose `install`
           # broke re-runs once /etc/cron.d/dtrack existed: re-run with GNU
@@ -82,7 +82,7 @@ jobs:
           test "$(grep -c "cd $DIR && docker compose" /etc/cron.d/dtrack)" = 2
           test -z "$(sudo find /etc/cron.d -name '.dtrack.*')"
 
-      - name: Install refuses a .env that would render a broken stack
+      - name: "TC-OPS-009: install refuses a .env that would render a broken stack"
         run: |
           cd "dist/dtrack-server-$TAG"
           env_before="$(sudo sha256sum "$DIR/.env")"
@@ -103,7 +103,7 @@ jobs:
           sudo cp -p "$RUNNER_TEMP/env.good" "$DIR/.env"
           test "$(sudo sha256sum "$DIR/.env")" = "$env_before"
 
-      - name: ops init, power-user, backup
+      - name: "TC-OPS-010: ops init, power-user, backup"
         working-directory: ${{ env.DIR }}
         run: |
           sudo docker compose up -d postgres
@@ -117,7 +117,7 @@ jobs:
           f="$(sudo find "$BACKUP_DIR" -name 'dtrack-*.tar' | head -1)"
           test "$(sudo stat -c '%a %G' "$f")" = "640 dtrack-backup"
 
-      - name: Keys in the volume, PostgREST reloads on rotation
+      - name: "TC-OPS-011: keys in the volume, PostgREST reloads on rotation"
         working-directory: ${{ env.DIR }}
         run: |
           sudo docker compose up -d postgrest

@@ -83,7 +83,7 @@ describe('employees', () => {
   // update_users_policy intends self-updates (WITH CHECK email = current_user)
   // but internal.employees_upsert writes via INSERT ... ON CONFLICT DO UPDATE,
   // and only power has INSERT on auth.users — so basic users get 403 when
-  // editing their own profile. See docs/testing.md.
+  // editing their own profile. See docs/development/testing.md.
   test.fails(
     'TC-EMP-106: employees can update their own profile fields',
     async () => {

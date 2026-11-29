@@ -1,0 +1,9 @@
+flowchart LR
+    I((Internet)) -->|80 / 443| T[Traefik<br/>TLS, Let's Encrypt]
+    T -->|/| UI[DTrack UI<br/>dtrack-ui]
+    T -->|/api| API[PostgREST]
+    T -->|/swagger| SW[Swagger UI]
+    API --> PG[(PostgreSQL<br/>dtrack-postgres)]
+    OPS[Ops tasks<br/>dtrack-ops] --> PG
+    CRON[cron] -->|nightly backup<br/>6-hourly keys| OPS
+    PG -->|HTTPS| MS[Microsoft Entra ID<br/>login.microsoftonline.com]

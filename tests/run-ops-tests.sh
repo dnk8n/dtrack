@@ -45,7 +45,7 @@ audit_before="$(sql 'SELECT count(*) FROM cyanaudit.vw_audit_log')"
 echo "users=${users_before} audit=${audit_before}"
 [[ "${users_before}" -ge 3 ]] || fail "expected at least 3 users before backup"
 
-echo "--> ops backup"
+echo "--> TC-OPS-002: ops backup"
 ops backup
 backup="$(in_backups sh -c 'cd /backups && ls -1 dtrack-*.tar | tail -1')"
 [[ -n "${backup}" ]] || fail "no backup written"
@@ -55,12 +55,12 @@ backup="$(in_backups sh -c 'cd /backups && ls -1 dtrack-*.tar | tail -1')"
 listing="$(in_backups tar -tf "/backups/${backup}")"
 grep -qx 'dtrack.dump' <<<"${listing}" || fail "backup lacks dtrack.dump"
 
-echo "--> ops restore refuses a database that has data"
+echo "--> TC-OPS-003: ops restore refuses a database that has data"
 if ops restore "${backup}"; then
     fail "restore over existing data should have been refused"
 fi
 
-echo "--> Wiping, re-initialising and restoring"
+echo "--> TC-OPS-004: wiping, re-initialising and restoring"
 docker compose down --volumes
 # Cyan Audit names its log partitions after the minute they were created
 # (tb_audit_event_YYYYMMDD_HHMM). A database initialised in the same minute
@@ -81,9 +81,10 @@ echo "users=${users_after} audit=${audit_after}"
 for u in ops.lead@example.com ops.member@example.com; do
     [[ "$(sql "SELECT count(*) FROM pg_roles WHERE rolname = '$u'")" == 1 ]] || fail "role $u not recreated"
 done
+echo "--> TC-OPS-005: power is granted again after the restore"
 ops power-user "${POSTGRES_USER_APP_POWER}"
 
-echo "--> ops rotate-keys into a keys volume"
+echo "--> TC-OPS-006: ops rotate-keys into a keys volume"
 # A real tenant (Microsoft's own; its signing keys are public). The shared
 # "common" endpoint answers with different key sets from different servers.
 tenant=72f988bf-86f1-41af-91ab-2d7cd011db47

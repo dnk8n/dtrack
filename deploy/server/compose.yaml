@@ -3,7 +3,7 @@
 # and the server needs no checkout of the repository. A release bundle
 # (deploy/server/build-bundle.sh) ships this file with the image tags filled
 # in, next to .env, under the install directory. Setup steps:
-# docs/runbooks/server-install.md.
+# docs/operations/server-install.md.
 #
 # - Only Traefik publishes ports (80, 443). Docker bypasses ufw for published
 #   ports, so nothing else may have a `ports:` entry.

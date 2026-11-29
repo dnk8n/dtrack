@@ -33,10 +33,10 @@ printf '%s\n' "$output"
 # pg_prove (TAP::Harness) reports a passing todo() as "TODO passed" and
 # still exits 0, so a fixed (or silently changed) expected-fail would go
 # unnoticed. Fail instead, so the todo marker has to be removed deliberately
-# (docs/testing.md, policy 2).
+# (docs/development/testing.md, policy 2).
 if grep -q 'TODO passed' <<<"$output"; then
     echo "An expected-fail (todo) test now passes: see 'TODO passed' above." >&2
     echo "If the defect was fixed on purpose, remove its todo() marker and" >&2
-    echo "update docs/testing.md \"Known defects\"." >&2
+    echo "update docs/development/testing.md \"Known defects\"." >&2
     exit 1
 fi

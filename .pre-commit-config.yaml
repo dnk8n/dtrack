@@ -10,11 +10,6 @@ repos:
       - id: shellcheck
         # Follow sourced files (tests/lib.sh) relative to the script.
         args: ["--external-sources", "--source-path=SCRIPTDIR"]
-  - repo: "https://github.com/antonbabenko/pre-commit-terraform"
-    rev: v1.109.5
-    hooks:
-      - id: terraform_validate
-      - id: terraform_fmt
   - repo: "https://github.com/rhysd/actionlint"
     rev: v1.7.12
     hooks:
