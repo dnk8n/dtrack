@@ -1,0 +1,6 @@
+flowchart LR
+    S[1. Spec<br/>change the requirement] --> C[2. Catalog<br/>add or adjust TC ids]
+    C --> T[3. Test<br/>red first]
+    T --> I[4. Implement<br/>migration / UI / ops]
+    I --> G[5. Green<br/>make test, CI]
+    G --> P[6. PR<br/>template filled in]

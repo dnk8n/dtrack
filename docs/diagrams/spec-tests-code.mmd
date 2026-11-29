@@ -1,0 +1,8 @@
+flowchart TB
+    spec[["📐 Specification<br/>what DTrack must do"]]
+    tests["✅ Test case catalog<br/>how each promise is checked"]
+    code["⚙️ Implementation<br/>this repository"]
+    spec -->|every requirement cites| tests
+    tests -->|executed against| code
+    code -.->|gaps tracked in| dev["Deviations + issues"]
+    dev -.-> spec

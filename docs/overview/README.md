@@ -19,23 +19,12 @@ small, self-hosted, and makes the access rules part of the data itself.
 
 ## What people do with it
 
-```mermaid
-flowchart LR
-    subgraph Everyone
-      L[Log time<br/>15-minute steps] --> D[Own dashboard<br/>and calendar]
-    end
-    subgraph "Project leads"
-      P[Staff projects<br/>pick places & activities]
-    end
-    subgraph "Line managers"
-      T[See and correct<br/>their team's time]
-    end
-    subgraph Administrators
-      A[Set up catalogues,<br/>projects, teams]
-    end
-    A --> P --> L
-    A --> T
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/who-does-what.dark.svg">
+  <img alt="Who does what: administrators set up, project leads staff projects, line managers oversee teams, everyone logs time" src="../diagrams/who-does-what.svg">
+</picture>
+</p>
 
 | Who | Sees | Can change |
 | --- | --- | --- |
@@ -51,14 +40,12 @@ for any year, month, week or day, and export to CSV.
 
 ## Why it is built this way
 
-```mermaid
-flowchart LR
-    B[Browser] -->|"ID token from<br/>Microsoft Entra ID"| R[REST API<br/>generated, no code]
-    R -->|"runs as that person"| PG[(PostgreSQL)]
-    PG --- RLS[Row-level security:<br/>per-row visibility]
-    PG --- AUD[Audit log:<br/>every column change]
-    PG --- LOGIC[Rules & triggers:<br/>roles follow the data]
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/why-built-this-way.dark.svg">
+  <img alt="Request path: browser token to generated REST API to PostgreSQL, with row-level security, audit log and rules" src="../diagrams/why-built-this-way.svg">
+</picture>
+</p>
 
 | Design choice | What it buys you |
 | --- | --- |

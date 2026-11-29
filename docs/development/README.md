@@ -5,14 +5,12 @@ How to change DTrack safely. Read this once; keep
 
 ## The loop
 
-```mermaid
-flowchart LR
-    S[1. Spec<br/>change the requirement] --> C[2. Catalog<br/>add or adjust TC ids]
-    C --> T[3. Test<br/>red first]
-    T --> I[4. Implement<br/>migration / UI / ops]
-    I --> G[5. Green<br/>make test, CI]
-    G --> P[6. PR<br/>template filled in]
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/contribution-loop.dark.svg">
+  <img alt="The loop: spec, catalog, test, implement, green, PR" src="../diagrams/contribution-loop.svg">
+</picture>
+</p>
 
 1. **Spec first.** Every behaviour is a requirement in
    [docs/spec/](../spec/README.md). New behaviour gets a new id; changed
@@ -44,7 +42,7 @@ cited by the spec and vice versa.
 | Local stacks | `docker-compose.yaml`, `config/docker-compose.overrides/{dev,demo,test}.yaml` | Base + dev for real sign-in, + demo for the demo login, + test for the isolated suites |
 | Images | `config/dockerfiles/` | Postgres has `production`, `test` and `ops` targets |
 | CI and releases | `.github/workflows/` | `ci.yml` (lint, tests), `images.yml` (GHCR), `bundle.yml` (server bundle) |
-| Docs | `docs/` | One place per fact; link, don't copy |
+| Docs | `docs/` | One place per fact; link, don't copy. Diagrams: edit `docs/diagrams/*.mmd`, then `make diagrams` |
 
 ## Rules that keep this repo honest
 

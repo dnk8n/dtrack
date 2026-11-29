@@ -8,7 +8,8 @@ COMPOSE_DEV = COMPOSE_FILE=$(COMPOSE_FILES_DEV) docker compose
 COMPOSE_DEMO = COMPOSE_FILE=$(COMPOSE_FILES_DEMO) docker compose
 
 .PHONY: precommit help env setup dev demo initdb \
-	migrate migration power-user down clean test test-db test-api test-e2e test-ops test-ui
+	migrate migration power-user down clean test test-db test-api test-e2e test-ops test-ui \
+	diagrams
 
 precommit:
 	pre-commit run --all-files
@@ -85,6 +86,17 @@ test-ops:
 test-ui:
 	cd dtrack/ui && yarn test
 
+# Render docs/diagrams/*.mmd to light and dark SVGs. The docs embed the SVGs
+# rather than live Mermaid blocks, so GitHub shows them without pan/zoom
+# controls.
+MERMAID_CLI = docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/docs/diagrams:/data" minlag/mermaid-cli:11.4.2
+diagrams:
+	cd docs/diagrams && for f in *.mmd; do \
+		n=$${f%.mmd}; \
+		$(MERMAID_CLI) -q -i "$$f" -o "$$n.svg" -t default -b transparent && \
+		$(MERMAID_CLI) -q -i "$$f" -o "$$n.dark.svg" -t dark -b transparent || exit 1; \
+	done
+
 # Revive a suite's stopped test environment for post-mortem/debugging (data
 # intact in its volume; never reruns tests), e.g. `make test-inspect-api`.
 test-inspect-%:
@@ -113,4 +125,5 @@ help:
 	@echo "  test-inspect-<s>  Revive suite <s>'s stopped test environment (db|api|e2e|ops)"
 	@echo "                   for post-mortem/debugging; never reruns tests, the last"
 	@echo "                   run's data is still in the volume."
+	@echo "  diagrams       Re-render docs/diagrams/*.mmd to SVG (light and dark; needs Docker)."
 	@echo "  precommit      Manually run pre-commit hooks on all files."

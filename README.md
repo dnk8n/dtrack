@@ -17,14 +17,12 @@ dashboard of where their time went. Who may see what is decided by the
 relationships in the data, and enforced by PostgreSQL itself on every
 request, so no client, script or future feature can step around it.
 
-```mermaid
-flowchart LR
-    U([People]) -->|sign in| E[Microsoft Entra ID]
-    U -->|browser| UI[Web app]
-    UI -->|ID token| API[REST API]
-    API -->|as that person| DB[(PostgreSQL<br/>schema, rules,<br/>row-level security,<br/>audit log)]
-    DB -. validates first sign-in .-> E
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture.dark.svg">
+  <img alt="DTrack architecture: browser, Entra ID, REST API, PostgreSQL" src="docs/diagrams/architecture.svg">
+</picture>
+</p>
 
 - **SQL-first.** Business rules, validation and authorization live in the
   database. The REST API is generated from it ([PostgREST](https://postgrest.org));

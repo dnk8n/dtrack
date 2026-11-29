@@ -12,27 +12,12 @@ page shows where it lives and how to ask it questions.
 
 ## The model
 
-```mermaid
-erDiagram
-    users ||--o{ time_trackings : logs
-    projects ||--o{ time_trackings : "charged to"
-    activities ||--o{ time_trackings : "kind of work"
-    areas_of_work ||--o{ time_trackings : "where"
-    users ||--o{ user_project_roles : "member of"
-    projects ||--o{ user_project_roles : staffed
-    projects ||--o{ project_activities : offers
-    activities ||--o{ project_activities : ""
-    projects ||--o{ project_areas_of_work : "works in"
-    areas_of_work ||--o{ project_areas_of_work : ""
-    areas_of_expertise ||--o{ aoe_hierarchies : groups
-    users ||--o{ aoe_hierarchies : "leads / is member"
-
-    users { serial user_id PK; text username UK; text email UK; text first_name; text last_name; text position }
-    time_trackings { serial task_id PK; date date; interval duration; int user_id FK; int project_id FK; int activity_id FK; int aow_id FK; text description }
-    projects { serial project_id PK; text name UK; date start_date; date end_date; text description }
-    user_project_roles { int user_id PK; int project_id PK; bool is_lead }
-    aoe_hierarchies { int aoe_id PK; int lead_id PK; int member_id PK }
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/data-model.dark.svg">
+  <img alt="Entity-relationship diagram of the DTrack tables" src="../diagrams/data-model.svg">
+</picture>
+</p>
 
 | Table | One row is | Notes |
 | --- | --- | --- |

@@ -3,16 +3,12 @@
 One place for each thing. If two pages seem to say different things, the
 [specification](spec/README.md) is right and the other page is a bug.
 
-```mermaid
-flowchart TB
-    spec[["📐 Specification<br/>what DTrack must do"]]
-    tests["✅ Test case catalog<br/>how each promise is checked"]
-    code["⚙️ Implementation<br/>this repository"]
-    spec -->|every requirement cites| tests
-    tests -->|executed against| code
-    code -.->|gaps tracked in| dev["Deviations + issues"]
-    dev -.-> spec
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/spec-tests-code.dark.svg">
+  <img alt="Specification cites test cases, which run against the implementation; gaps tracked as deviations and issues" src="diagrams/spec-tests-code.svg" width="360">
+</picture>
+</p>
 
 ## By audience
 

@@ -4,17 +4,12 @@ Everything an operator needs, on one page, with links to the detail. There is
 **one supported way to run DTrack**: a single Linux server running the
 release bundle. No checkout, no build on the server, no CI access to it.
 
-```mermaid
-flowchart LR
-    I((Internet)) -->|80 / 443| T[Traefik<br/>TLS, Let's Encrypt]
-    T -->|/| UI[dtrack-ui]
-    T -->|/api| API[PostgREST]
-    T -->|/swagger| SW[Swagger UI]
-    API --> PG[(dtrack-postgres)]
-    OPS[dtrack-ops<br/>one-shot tasks] --> PG
-    CRON[cron] -->|nightly backup<br/>6-hourly keys| OPS
-    PG -->|HTTPS| MS[login.microsoftonline.com]
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/server-topology.dark.svg">
+  <img alt="Server topology: Traefik in front of the UI, PostgREST and Swagger; PostgreSQL; ops tasks run by cron" src="../diagrams/server-topology.svg">
+</picture>
+</p>
 
 ## The essentials
 
