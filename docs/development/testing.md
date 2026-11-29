@@ -36,7 +36,7 @@ system is the database itself.
 | API (functional) | [Vitest](https://vitest.dev) + [jose](https://github.com/panva/jose) | [tests/api/](../../tests/api/) | The PostgREST surface with per-persona HS256 JWTs (demo secret): authentication, CRUD through the `api` views, RLS at HTTP level, error codes, the UI↔API contract (PostgREST query features the react-admin data provider depends on) |
 | UI unit | [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) in jsdom | `dtrack/ui/src/**/*.test.ts(x)` | Component behaviour (the sunburst chart's zoom), plus checks on the production bundle where the dev server hides a difference. `yarn test` in `dtrack/ui`, or `make test-ui`; no stack needed |
 | End-to-end | [Playwright](https://playwright.dev) | [tests/e2e/](../../tests/e2e/) | Real browser against the demo-mode UI: login/logout, the core create-AoW→activity→project→log-time journey through the cascading selects, dashboard render, non-standard usernames saving with a warning |
-| Operations | Bash + the real `dtrack-ops` commands; the bundle workflow | [tests/run-ops-tests.sh](../../tests/run-ops-tests.sh), [bundle.yml](../../.github/workflows/bundle.yml) | Backup, refused restore over data, wipe + init + restore with the same users, roles and audit history, power after restore, key rotation (TC-OPS-002…006); installing the release bundle as a server would, upgrades, refusing a broken `.env`, init/backup/rotation on the installed stack (TC-OPS-007…011) |
+| Operations | Bash + the real `dtrack-ops` commands; the bundle workflow | [tests/run-ops-tests.sh](../../tests/run-ops-tests.sh), [bundle.yml](../../.github/workflows/bundle.yml) | Backup, refused restore over data, wipe + init + restore with the same users, roles and audit history, power after restore, key rotation ([TC-OPS-002](test-cases.md#tc-ops-002)…006); installing the release bundle as a server would, upgrades, refusing a broken `.env`, init/backup/rotation on the installed stack ([TC-OPS-007](test-cases.md#tc-ops-007)…011) |
 
 ### Running locally
 
@@ -52,7 +52,7 @@ Notes:
   `Dummy.User@example.com` (the `.env.tpl` value). If your `.env` holds real
   Azure values for `make dev`, the api and e2e suites fail with
   `role "Dummy.User@example.com" does not exist`; put the template value back
-  (or keep a separate copy of `.env`) while testing. Known gap (#71).
+  (or keep a separate copy of `.env`) while testing. Known gap ([#71](https://github.com/dnk8n/dtrack/issues/71)).
 - **Each suite runs in its own completely isolated environment** — one
   compose project per suite with its own postgres cluster, PostgREST and UI
   on its own host ports, built from the same compose files as dev/demo plus
@@ -115,8 +115,8 @@ push to main:
 
 Real defects found by tests are committed as expected failures and listed,
 with their issues, in [the spec's deviations](../spec/deviations.md). Today
-those are TC-RLS-012 / TC-PROJ-105 (#13), TC-EMP-106 (#106) and TC-SEC-001
-(#105). Making one pass means the bug is fixed: remove the marker, delete the
+those are [TC-RLS-012](test-cases.md#tc-rls-012) / [TC-PROJ-105](test-cases.md#tc-proj-105) ([#13](https://github.com/dnk8n/dtrack/issues/13)), [TC-EMP-106](test-cases.md#tc-emp-106) ([#106](https://github.com/dnk8n/dtrack/issues/106)) and [TC-SEC-001](test-cases.md#tc-sec-001)
+([#105](https://github.com/dnk8n/dtrack/issues/105)). Making one pass means the bug is fixed: remove the marker, delete the
 deviation row, and the test guards the fix from then on.
 
 ## Design decisions & self-review
@@ -143,14 +143,14 @@ Decisions made building this, with the trade-offs considered:
 4. **E2E authenticates via demo mode, not MSAL.** The demo login signs the
    same JWT shape PostgREST validates in production; only the signature
    scheme (HS256 shared secret vs Azure JWKS) differs, and that half is
-   pinned by TC-AUTH-102/103. Real-MSAL login and onboarding remain a manual
-   staging check (TC-ONB-001). Testing MSAL itself would mean automating a
+   pinned by [TC-AUTH-102](test-cases.md#tc-auth-102)/103. Real-MSAL login and onboarding remain a manual
+   staging check ([TC-ONB-001](test-cases.md#tc-onb-001)). Testing MSAL itself would mean automating a
    third-party login page — brittle and out of scope.
 5. **UI unit tests live in `dtrack/ui`** (Vitest + Testing Library, jsdom).
    They were deferred while the UI package was frozen; since the dependency
    upgrade they run in the CI lint job with `yarn test`. Almost all logic
    still lives in SQL, so they target the UI's own behaviour, starting with
-   the sunburst chart (TC-UI-003/004).
+   the sunburst chart ([TC-UI-003](test-cases.md#tc-ui-003)/004).
 6. **CI boots the real compose stack** rather than service containers or
    mocks: the exact images production runs, bootstrapped by the real
    `initdb.sh`. Slower (image build dominates; ~10 min uncached) but it tests

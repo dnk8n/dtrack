@@ -76,7 +76,7 @@ Run as root in the install directory (`APP_DIR`, e.g. `/opt/dtrack`).
 | `PALETTE_PRIMARY`, `PALETTE_SECONDARY` | Optional UI colours |
 
 The full list, with which are required, is
-[spec OPS-010](../spec/08-operations.md#82-configuration). Install and compose
+[spec OPS-010](../spec/08-operations.md#ops-010). Install and compose
 refuse to run with a required value missing.
 
 ## Golden rules

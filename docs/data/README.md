@@ -21,17 +21,17 @@ page shows where it lives and how to ask it questions.
 
 | Table | One row is | Notes |
 | --- | --- | --- |
-| `auth.users` | an employee | `username` is the Entra ID sign-in name and the Postgres role name (spec IDN-003) |
-| `internal.time_trackings` | a time entry | `duration` is an `interval`, a multiple of 15 minutes (DOM-020). No time of day, no time zone: `date` is the calendar day the person worked |
-| `internal.projects` | a project | `start_date`/`end_date` optional (#99) |
-| `internal.user_project_roles` | a person on a project | `is_lead` makes them a project lead (ACC-020) |
-| `internal.project_activities`, `internal.project_areas_of_work` | what a project offers | Entries are not yet forced to match (#98) |
+| `auth.users` | an employee | `username` is the Entra ID sign-in name and the Postgres role name (spec [IDN-003](../spec/02-identity-and-access.md#idn-003)) |
+| `internal.time_trackings` | a time entry | `duration` is an `interval`, a multiple of 15 minutes ([DOM-020](../spec/01-domain.md#dom-020)). No time of day, no time zone: `date` is the calendar day the person worked |
+| `internal.projects` | a project | `start_date`/`end_date` optional ([#99](https://github.com/dnk8n/dtrack/issues/99)) |
+| `internal.user_project_roles` | a person on a project | `is_lead` makes them a project lead ([ACC-020](../spec/02-identity-and-access.md#acc-020)) |
+| `internal.project_activities`, `internal.project_areas_of_work` | what a project offers | Entries are not yet forced to match ([#98](https://github.com/dnk8n/dtrack/issues/98)) |
 | `internal.activities`, `internal.areas_of_work` | catalogue entries | Shared by all projects |
 | `internal.areas_of_expertise` | a discipline that teams belong to | |
-| `internal.aoe_hierarchies` | lead → member, within an area of expertise | A person is in at most one team per area of expertise (TEAM-004) |
+| `internal.aoe_hierarchies` | lead → member, within an area of expertise | A person is in at most one team per area of expertise ([TEAM-004](../spec/03-records.md#team-004)) |
 | `internal.faqs` | an FAQ | Only `is_published` rows are visible to non-power users |
 | `internal.favicon` | the site favicon (one row at most) | |
-| `cyanaudit.*` | the audit log | Every column change, with who and when (AUD-001) |
+| `cyanaudit.*` | the audit log | Every column change, with who and when ([AUD-001](../spec/05-audit-settings-faqs.md#aud-001)) |
 
 The `api` schema holds the views and functions the web app uses
 (`api.time_trackings`, `api.employees`, `api.projects`, `api.aoe_teams`,
@@ -150,7 +150,7 @@ download. Known issues: [#94](https://github.com/dnk8n/dtrack/issues/94)
 
 Every insert, update and delete on the application tables is recorded per
 column by [Cyan Audit](https://bitbucket.org/neadwerx/cyanaudit) (spec
-AUD-001…006). The `admin` schema wraps the common questions:
+[AUD-001](../spec/05-audit-settings-faqs.md#aud-001)…006). The `admin` schema wraps the common questions:
 
 ```sql
 SET TIMEZONE = 'Africa/Johannesburg';            -- show times in your zone

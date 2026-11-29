@@ -25,5 +25,5 @@
 
 ## Operations (delete if not touched)
 
-- [ ] New `.env` settings are in `deploy/server/env.tpl`, `.env.tpl` and spec OPS-010
+- [ ] New `.env` settings are in `deploy/server/env.tpl`, `.env.tpl` and spec [OPS-010](../docs/spec/08-operations.md#ops-010)
 - [ ] Operator docs (`docs/operations/`) updated

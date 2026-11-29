@@ -55,7 +55,7 @@ cited by the spec and vice versa.
   [testing.md](testing.md#policies).
 - **No organisation-specific values** in code or SQL (hostnames, tenants,
   email domains, magic ids). Configuration goes in `.env`; data goes in the
-  database (#46, #97).
+  database ([#46](https://github.com/dnk8n/dtrack/issues/46), [#97](https://github.com/dnk8n/dtrack/issues/97)).
 - **The power user is not a fixture.** Tests and sample data act as ordinary
   users and use `power` only where the spec reserves an action for it
   ([fixtures](../../dtrack/dev/fixtures/simulated/README.md)).

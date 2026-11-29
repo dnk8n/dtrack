@@ -1,6 +1,6 @@
 flowchart LR
     U([People]) -->|sign in| E[Microsoft Entra ID]
-    U -->|browser| UI[Web app]
+    U -->|browser| UI[DTrack UI<br/>web app]
     UI -->|ID token| API[REST API]
     API -->|as that person| DB[(PostgreSQL<br/>schema, rules,<br/>row-level security,<br/>audit log)]
     DB -. validates first sign-in .-> E

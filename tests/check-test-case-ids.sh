@@ -5,7 +5,10 @@
 #   2. No id is defined twice in the catalog.
 #   3. Every catalog id is cited by at least one spec requirement, and every
 #      TC-… id the spec cites is in the catalog.
-#   4. No spec requirement id (**ABC-123**) is defined twice.
+#   4. No spec requirement id (**ABC-123**) is defined twice, and each has
+#      its link anchor (<a id="abc-123"></a>).
+#   5. Each catalog row's "Implemented in" cell links every test file that
+#      references the id.
 #
 # (The catalog may hold manual and planned cases with no automation yet.)
 set -euo pipefail
@@ -20,8 +23,9 @@ fail() {
     failed=1
 }
 
-# Ids defined in the catalog: the first cell of a table row.
-defined=$(grep -oE "^\| ${tc} " "$catalog" | grep -oE "$tc")
+# Ids defined in the catalog: the first cell of a table row, after its anchor
+# (<a id="tc-…"></a>, so the spec and other docs can link to the row).
+defined=$(grep -oE "^\| (<a id=\"[^\"]*\"></a>)?${tc} " "$catalog" | grep -oE "$tc")
 
 # 1. Referenced by tests (suffixes such as TC-E2E-010a cite TC-E2E-010).
 referenced=$(grep -rhoE "$tc" tests/db tests/api tests/e2e tests/run-ops-tests.sh \
@@ -45,9 +49,23 @@ for id in $cited; do
 done
 
 # 4. Requirement ids unique.
-for id in $(grep -rhoE '^\*\*[A-Z]+-[0-9]{3}' "$spec" | tr -d '*' | sort | uniq -d); do
+for id in $(grep -rhoE '^(<a id="[^"]*"></a>)?\*\*[A-Z]+-[0-9]{3}' "$spec" | grep -oE '[A-Z]+-[0-9]{3}' | sort | uniq -d); do
     fail "DUPLICATE requirement id in $spec/: $id"
 done
+while read -r line; do
+    fail "MISSING anchor on requirement in $spec/: $line"
+done < <(grep -rnE '^\*\*[A-Z]+-[0-9]{3}' "$spec" || true)
+
+# 5. "Implemented in" links.
+while read -r file; do
+    while read -r id; do
+        row=$(grep -E "^\| (<a id=\"[^\"]*\"></a>)?${id} " "$catalog" || true)
+        [[ -z "$row" ]] && continue # already reported by check 1
+        grep -qF "](../../$file)" <<<"$row" ||
+            fail "UNLINKED in $catalog: $id does not link $file"
+    done < <(grep -oE "$tc" "$file" | sort -u)
+done < <(git ls-files tests/db tests/api tests/e2e tests/run-ops-tests.sh \
+    .github/workflows/bundle.yml dtrack/ui/src | xargs grep -lE "$tc")
 
 if [[ "$failed" -ne 0 ]]; then
     exit 1

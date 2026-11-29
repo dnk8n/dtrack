@@ -113,7 +113,7 @@ Rules that matter, all from the code:
   with its case as stored, and the user's Postgres role is that value
   verbatim, so wherever you type a UPN yourself (`power-user.sh`, or an
   employee you create on the Employees screen before they first sign in) it
-  must match the case Entra shows, or the user ends up twice (#83). Users who
+  must match the case Entra shows, or the user ends up twice ([#83](https://github.com/dnk8n/dtrack/issues/83)). Users who
   simply sign in are onboarded with whatever case Entra sends.
 - **Use member users, not invited guests.** A guest's `preferred_username` is
   their home email (or contains `#EXT#`), which doesn't match the tenant. This
@@ -170,10 +170,10 @@ Realistic sample data for the lead and member (three months of time entries,
 created as those users) is available in
 [dtrack/dev/fixtures/simulated](../../dtrack/dev/fixtures/simulated/README.md).
 Its README also lists which setup steps only power can do today (areas of
-work, activities, projects, areas of expertise and teams; see #74).
+work, activities, projects, areas of expertise and teams; see [#74](https://github.com/dnk8n/dtrack/issues/74)).
 
 Running the automated tests while `.env` holds real tenant values fails,
-because the suites expect the dummy power user (#71). Until that's fixed,
+because the suites expect the dummy power user ([#71](https://github.com/dnk8n/dtrack/issues/71)). Until that's fixed,
 put the template values from `.env.tpl` back for the test run.
 
 To return to demo mode: `make demo` and clear localhost site data again.
@@ -228,7 +228,7 @@ organisation's real one.
 | `AADSTS50020` (user not in tenant) | Expected for outsiders. For your own users: they're guests in another tenant, or you're signed in with a different account. |
 | `AADSTS50058` in the Entra/Azure portal itself | The portal's own background sign-in. Sign out fully, open a private window, go to `https://entra.microsoft.com/<domain>.onmicrosoft.com`. |
 | "Tenant '…' not found" | Wrong tenant ID or domain, or the tenant no longer exists. Check with the `curl` above. |
-| Sign-in works but the app offers to log out, and the user never appears | Onboarding failed. Check `docker compose logs postgres` for errors from `api.onboard` or `auth.decode_id_token` (no outbound HTTPS, wrong `AZURE_CLIENT_ID`, or tenant domain instead of GUID). Builds before the #70 fix fail here with `relation "users" does not exist`. |
+| Sign-in works but the app offers to log out, and the user never appears | Onboarding failed. Check `docker compose logs postgres` for errors from `api.onboard` or `auth.decode_id_token` (no outbound HTTPS, wrong `AZURE_CLIENT_ID`, or tenant domain instead of GUID). Builds before the [#70](https://github.com/dnk8n/dtrack/issues/70) fix fail here with `relation "users" does not exist`. |
 | Power user signs in but has no power | The email given to `power-user.sh` (locally: `POSTGRES_USER_APP_POWER`) didn't match the UPN exactly (case). Run `./power-user.sh <exact UPN>`. |
-| A user appears twice on the Employees screen, once with their projects and once empty | Someone created the employee before their first sign-in with a username whose case differs from the UPN (`lena.lead` for `Lena.Lead@…`). Sign-in onboarded the UPN as a separate user. Known gap (#83). Give the user who signed in (the UPN's case) the projects and teams, then delete the other one. |
-| API returns `JWSError`/`JWT invalid` | The keys don't belong to this tenant. Server: `docker compose run --rm ops rotate-keys`. Locally: `./rotate-keys.sh` (#101), then `docker compose up -d --force-recreate postgrest`. |
+| A user appears twice on the Employees screen, once with their projects and once empty | Someone created the employee before their first sign-in with a username whose case differs from the UPN (`lena.lead` for `Lena.Lead@…`). Sign-in onboarded the UPN as a separate user. Known gap ([#83](https://github.com/dnk8n/dtrack/issues/83)). Give the user who signed in (the UPN's case) the projects and teams, then delete the other one. |
+| API returns `JWSError`/`JWT invalid` | The keys don't belong to this tenant. Server: `docker compose run --rm ops rotate-keys`. Locally: `./rotate-keys.sh` ([#101](https://github.com/dnk8n/dtrack/issues/101)), then `docker compose up -d --force-recreate postgrest`. |

@@ -93,8 +93,8 @@ MERMAID_CLI = docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/docs/diagra
 diagrams:
 	cd docs/diagrams && for f in *.mmd; do \
 		n=$${f%.mmd}; \
-		$(MERMAID_CLI) -q -i "$$f" -o "$$n.svg" -t default -b transparent && \
-		$(MERMAID_CLI) -q -i "$$f" -o "$$n.dark.svg" -t dark -b transparent || exit 1; \
+		$(MERMAID_CLI) -q -c mermaid.json -i "$$f" -o "$$n.svg" -t default -b transparent && \
+		$(MERMAID_CLI) -q -c mermaid.json -i "$$f" -o "$$n.dark.svg" -t dark -b transparent || exit 1; \
 	done
 
 # Revive a suite's stopped test environment for post-mortem/debugging (data

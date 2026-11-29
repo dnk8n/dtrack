@@ -2,13 +2,13 @@
 
 Releases are semantic versions on `main`: `vMAJOR.MINOR.PATCH`, `0.y.z` until
 the first stable production release
-([spec OPS-050](../spec/08-operations.md#86-releases-and-installation)).
+([spec OPS-050](../spec/08-operations.md#ops-050)).
 
 ## What CI publishes
 
 | Trigger | Workflow | Result |
 | --- | --- | --- |
-| Every PR | `images.yml`, `bundle.yml` | Images built (not pushed); the bundle installed and smoke-tested as a server would (TC-OPS-007…011) |
+| Every PR | `images.yml`, `bundle.yml` | Images built (not pushed); the bundle installed and smoke-tested as a server would ([TC-OPS-007](test-cases.md#tc-ops-007)…011) |
 | Push to `main` | `images.yml` | `ghcr.io/<owner>/dtrack-{postgres,ui,ops}` tagged `main`, `latest`, `sha-<7>` |
 | Tag `vX.Y.Z` | `images.yml` | The same images tagged `X.Y.Z`, `X.Y`, `sha-<7>` |
 | GitHub release published | `bundle.yml` | `dtrack-server-X.Y.Z.tar.gz` and `.sha256` attached to the release, images pinned to `X.Y.Z` |

@@ -1,7 +1,7 @@
 # Bringing a new installation into use
 
 What to do after a fresh installation, once sign-in works (see
-[new-tenant.md](entra-id.md)): who does what, in which order, and what
+[entra-id.md](entra-id.md)): who does what, in which order, and what
 only the power user can do. The same steps apply locally in `make dev` mode.
 
 ## Roles in practice
@@ -39,7 +39,7 @@ The database reserves these for `power`:
    then on their lead can see them and staff projects with them.
 5. User administration: granting or revoking `power`, deleting users.
 
-See #74 for this split.
+See [#74](https://github.com/dnk8n/dtrack/issues/74) for this split.
 
 ## Order of work
 
@@ -71,11 +71,11 @@ up from scratch:
 
 - The dashboard summary lists each month once per user (or project) for
   leads and power users, which may inflate chart totals. Members' own view
-  is correct (#72).
+  is correct ([#72](https://github.com/dnk8n/dtrack/issues/72)).
 - Saving a team that has only its lead, with an empty member list, fails
-  with a duplicate-key error (#73).
+  with a duplicate-key error ([#73](https://github.com/dnk8n/dtrack/issues/73)).
 - A lead can only pick people who are already in their teams or projects,
-  so power places each newcomer once (#74).
+  so power places each newcomer once ([#74](https://github.com/dnk8n/dtrack/issues/74)).
 
 Every known gap between intended and actual behaviour is listed in
 [the spec's deviations](../spec/deviations.md).

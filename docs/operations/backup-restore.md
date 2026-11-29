@@ -68,4 +68,4 @@ back up what's there, replace the database volume, `ops init`,
 | `audit log partitions were skipped` | A partition in the backup has the same name as one the fresh database created in the same minute. Start again from an empty volume and run `ops init` in a different minute. |
 | `must contain dtrack.dump and cyanaudit/` | Not a DTrack backup, or a directory packed with extra nesting. Pack it with the `tar -C` command above. |
 | Users restored but nobody has power | Expected: `ops power-user <UPN>`. |
-| A user can sign in but sees nothing | They signed in with a different-case UPN than the backup's (#83), or from another tenant. Compare `SELECT email FROM auth.users`. |
+| A user can sign in but sees nothing | They signed in with a different-case UPN than the backup's ([#83](https://github.com/dnk8n/dtrack/issues/83)), or from another tenant. Compare `SELECT email FROM auth.users`. |

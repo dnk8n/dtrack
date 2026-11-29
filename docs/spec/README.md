@@ -31,7 +31,7 @@ GitHub issue that tracks it.
 Each requirement has a stable id, a statement, and its evidence:
 
 > **TT-002** A time entry's duration MUST be a whole multiple of 15 minutes.
-> *Verified by:* TC-TT-001, TC-TT-002, TC-TT-105.
+> *Verified by:* [TC-TT-001](../development/test-cases.md#tc-tt-001), [TC-TT-002](../development/test-cases.md#tc-tt-002), [TC-TT-105](../development/test-cases.md#tc-tt-105).
 
 - **Ids** are `<AREA>-<NNN>` and never reused. A withdrawn requirement keeps
   its id with the text *Withdrawn* and the reason.
@@ -61,7 +61,7 @@ interface, `OPS` operations, `SEC` cross-cutting security.
   token format (chapter 2), and the HTTP query syntax the reference UI uses
   (chapter 6).
 - **Layout and styling** of the UI beyond what each role must be able to do.
-- **Performance targets.** None are set yet (see #48–#50).
+- **Performance targets.** None are set yet (see [#48](https://github.com/dnk8n/dtrack/issues/48)–[#50](https://github.com/dnk8n/dtrack/issues/50)).
 
 ## Changing the spec
 
