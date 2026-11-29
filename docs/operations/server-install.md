@@ -80,7 +80,7 @@ Collect these first. Examples are placeholders; use your own.
 
 | Name | Example | Where it comes from |
 | --- | --- | --- |
-| `RELEASE` | `v0.2.0` | The release to install: `https://github.com/<owner>/dtrack/releases` (it must list a `dtrack-server-*.tar.gz`) |
+| `RELEASE` | `vX.Y.Z` | The release to install, normally the latest: `https://github.com/<owner>/dtrack/releases/latest` (it must list a `dtrack-server-*.tar.gz`) |
 | `OWNER` | `dnk8n` | The GitHub owner of the repository that publishes the releases |
 | `APP_DIR` | `/opt/dtrack` | Where the installation lives (any fixed path) |
 | `HOST` | `dtrack.example.org` | The public hostname |
@@ -110,7 +110,7 @@ Then paste your values (this block is the only one you edit). They are
 exported because `install.sh` reads them:
 
 ```sh
-export RELEASE=v0.2.0
+export RELEASE=vX.Y.Z           # e.g. the tag on releases/latest
 export OWNER=dnk8n
 export APP_DIR=/opt/dtrack
 export HOST=dtrack.example.org
