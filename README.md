@@ -4,9 +4,9 @@
 
 **Time tracking for teams, where the database *is* the application.**
 
-[![CI](https://github.com/dnk8n/dtrack/actions/workflows/ci.yml/badge.svg)](https://github.com/dnk8n/dtrack/actions/workflows/ci.yml)
-[![Images](https://github.com/dnk8n/dtrack/actions/workflows/images.yml/badge.svg)](https://github.com/dnk8n/dtrack/actions/workflows/images.yml)
-[![Release](https://img.shields.io/github/v/release/dnk8n/dtrack?include_prereleases&sort=semver)](https://github.com/dnk8n/dtrack/releases)
+[![CI](https://github.com/dnk8n/dtrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dnk8n/dtrack/actions/workflows/ci.yml?query=branch%3Amain)
+[![Images](https://github.com/dnk8n/dtrack/actions/workflows/images.yml/badge.svg?branch=main)](https://github.com/dnk8n/dtrack/actions/workflows/images.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/dnk8n/dtrack?include_prereleases&sort=semver)](https://github.com/dnk8n/dtrack/releases/latest)
 [![License](https://img.shields.io/github/license/dnk8n/dtrack)](LICENSE)
 
 </div>
@@ -76,7 +76,7 @@ Pre-1.0 (`0.y.z`): the first production installation is being prepared.
 The work right now is making every behaviour specified, tested and safe to
 change; known gaps are tracked as issues and listed in the spec's
 [deviations](docs/spec/deviations.md). Releases:
-[GitHub Releases](https://github.com/dnk8n/dtrack/releases).
+[GitHub Releases](https://github.com/dnk8n/dtrack/releases/latest).
 
 ## License
 

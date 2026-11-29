@@ -35,5 +35,13 @@ host at container start.
    (`https://github.com/users/<owner>/packages/container/<package>/settings`
    → *Change visibility*), so servers pull without logging in.
 
+Nothing in the repository needs editing for a release. The README badges
+are live: *Release* asks shields.io for the newest release (cached for a few
+minutes, so allow up to ~10 minutes after publishing), and *CI* / *Images*
+show the latest run of that workflow on `main`. The image build for the tag
+itself is in the Actions tab under *Images* (filter by the tag),
+not on the badge. Docs never name a current version; they say `vX.Y.Z` and
+link to `releases/latest`.
+
 Servers upgrade when their operator decides:
 [server-install.md → Updating](../operations/server-install.md#updating-to-a-new-release).
